@@ -17,7 +17,7 @@ m.baseline.k=2;bad=edl.solve(m,'evaluate');
 sequence=200;seen={};steps={};cancelAt=0;
 [answer,model,n]=edl.freeExplain(prompt,@fixture,@progress);
 assert(n==1&&strcmp(answer,'تفسير تجريبي')&&strcmp(model,seen{1})&&numel(seen)==1);
-for bad=[-1 -2 -3 -8 -9 -10 -12 404 408 500 502 503 504 0]
+for bad=[-1 -2 -3 -8 -9 -10 -12 -13 -14 404 408 500 502 503 504 0]
     seen={};steps={};sequence=[bad 200];
     [answer,model,n]=edl.freeExplain(prompt,@fixture,@progress);
     assert(n==2&&numel(unique(seen))==2&&strcmp(model,seen{2})&&strcmp(answer,'تفسير تجريبي'));
@@ -32,6 +32,9 @@ expected={'Denied','FreeOnly','Denied','Limit','Provider','Cost','Limit','Unsafe
 for j=1:numel(codes)
     sequence=[codes(j) 200];checkFailure(expected{j},1);
 end
+seen={};steps={};sequence=-15;
+[~,~,n]=edl.freeExplain(prompt,@fixture,@progress);assert(n==1);
+sequence=[-14 -13 -14];checkFailure('Conflict',3);
 sequence=[-3 -1 -2];checkFailure('Reply',3);
 sequence=[-2 429 200];checkFailure('Limit',2);
 sequence=[-2 200];cancelAt=2;checkFailure('Cancelled',1);
@@ -80,6 +83,9 @@ fprintf('PASS: distinct free models, incomplete replies, stop conditions and pri
             case -9,reply.choices.message.content=[];
             case -10,reply=[];
             case -11,reply.choices.finish_reason='content_filter';
+            case -13,reply.choices.message.content='القيمة المستهدفة 2 لم تُحقَّق.';
+            case -14,reply.choices.message.content='الفاصل بين محاكاة القياس والاستقرار يبين أن التوافر مستقر.';
+            case -15,reply.choices.message.content='فاصل الثقة لا يثبت الاستقرار.';
             case -12,status=429;reply.error.code=429;reply.error.metadata.raw='temporarily rate-limited upstream';
             otherwise,status=code;reply=struct('error','PRIVATE_MARKER');
         end

@@ -92,6 +92,8 @@ if show,w.Visible='on';end
         source.Text=sprintf('OpenRouter  •  %s  •  المحاولة %d من %d',model,n,total);
         if n==1
             msg='بانتظار التفسير. قد يستغرق الرد أكثر من دقيقة.';
+        elseif strcmp(reason,'EDL:Conflict')
+            msg='تعارض الرد مع نتيجة الحساب. نطلب تفسيرًا من نموذج مجاني آخر.';
         elseif strcmp(reason,'EDL:Reply')
             msg='الرد السابق فارغ أو غير مكتمل. نعيد الطلب تلقائيًا بنموذج مجاني آخر.';
         else

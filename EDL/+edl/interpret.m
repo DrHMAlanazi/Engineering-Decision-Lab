@@ -27,10 +27,13 @@ switch o.action
         else
             verdict='اجتاز المرشح القيود، ولم تثبت أمثليته الشاملة. قارن النتائج مع ميزانية بحث أكبر.';
         end
-        lines={verdict,decision(r.x),sprintf('أفق القرار هو %s. اتجاه التحسين هو %s وقيمة الهدف %.9g.',horizon,direction,r.objective)};
+        lines={verdict,decision(r.x),sprintf('أفق القرار هو %s. اتجاه التحسين هو %s. القيمة المحسوبة لدالة الهدف عند هذا القرار هي %.9g.',horizon,direction,r.objective)};
         if maintenance
             lines{2}=sprintf('عدد الفنيين (k) يساوي %g لخدمة %g أجهزة. متوسط التشغيل %g ومتوسط الإصلاح %g بوحدة زمن النموذج.',...
                 r.x.k,m.constants.D,m.constants.life,m.constants.repair);
+        end
+        if o.feasible&&strcmp(o.action,'optimize')
+            lines{end+1}='اجتاز القرار القيود المعتمدة. قيمة الدالة المحسوبة ليست حدًا مطلوبًا.';
         end
         lines{end+1}=['مؤشرات القرار  ' values(r.metrics)];
         if isfield(o,'corners')
@@ -81,6 +84,9 @@ switch o.action
             ci=r.intervals.(focus);
             lines{end+1}=sprintf('محاكاة القياس (%d تكرارًا) لمؤشر %s أعطت متوسطًا %.7g وفاصل ثقة %.5g%% من %.7g إلى %.7g.',...
                 r.run.n,label,ci(1),100*m.confidence,ci(2),ci(3));
+            if strcmp(m.horizon,'window')
+                lines{end+1}='فاصل الثقة يصف دقة التقدير ضمن نافذة القياس فقط. لا يُستدل به على الاستقرار.';
+            end
             if strcmp(m.horizon,'steady')
                 lines{end+1}='يخص الفاصل نافذة المحاكاة فقط. حُسب قرار الاستقرار تحليليًا.';
             elseif ~r.analytic&&~isempty(r.supported)&&~r.supported
@@ -140,7 +146,8 @@ lines=lines(:);
 if isfield(o,'traceSelected')&&o.traceSelected
     lines=[{'يعرض الرسم مسارًا واحدًا للمحاكاة. أما المؤشرات أدناه فتلخّص الدراسة كاملة.'};lines];
 end
-instructions=['اشرح بالعربية نتيجة الدراسة الهندسية لطالب في فقرة قصيرة. استند فقط إلى الأرقام المعروضة. ' ...
+instructions=['اكتب فقرة عربية موجزة بلغة سليمة، دون خلط اللغات أو تكرار المطلوب. التزم بحكم MATLAB على استيفاء القيود والأمثلية. ' ...
+    'قيمة دالة الهدف هي ناتج الحساب. لا تتعامل معها كشرط إضافي. ' ...
     'بيّن أثر النتيجة وحدود الاستدلال وخطوة تحقق مفيدة. لا تفترض وحدات أو أسبابًا، ولا توصِ بمرشح غير مستوفٍ. ' ...
     'ميّز بين فاصل المحاكاة والاستقرار وبين اجتياز القيود وإثبات الأمثلية.'];
 prompt=strjoin([{instructions};lines],newline);

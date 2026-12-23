@@ -44,10 +44,13 @@ for attempt=1:numel(routes)
         seen=[seen regexprep(candidates,':free$','') {actual}];
         answer=validateReply(status,data,model);
         if duplicate,incomplete();end
+        if contradictsStudy(prompt,answer)
+            error('EDL:Conflict','تعارض التفسير مع نتيجة MATLAB. راجع الشرح المحلي وتقرير الحسابات.');
+        end
         return
     catch problem
         %% User, account, cost and policy errors must never trigger another request.
-        retryable={'EDL:Reply','EDL:Network','EDL:Unavailable','EDL:Temporary'};
+        retryable={'EDL:Reply','EDL:Conflict','EDL:Network','EDL:Unavailable','EDL:Temporary'};
         if attempt==numel(routes)||~any(strcmp(problem.identifier,retryable))
             rethrow(problem);
         end
@@ -125,6 +128,30 @@ if ~ischar(raw)||~isrow(raw)||isempty(strtrim(raw))||numel(raw)>16000,incomplete
 answer=strtrim(raw);
 if ~isempty(regexpi([answer ' ' model],'sk-or-|Bearer\s','once'))
     error('EDL:Unsafe','تعذّر عرض الرد بأمان. الشرح المحلي متاح.');
+end
+end
+
+function conflict=contradictsStudy(prompt,answer)
+%% Narrow language checks for explicit reversals. Never infer correctness from fluency.
+t=regexprep(answer,'[ـً-ٟ]','');
+t=regexprep(t,'\s+',' ');
+conflict=false;
+if contains(prompt,'اجتاز القرار القيود المعتمدة')
+    terms={'(?:القيمة المستهدفة|دالة الهدف|الهدف المطلوب|قيمة الهدف)[^.!؟،؛]{0,28}(?:لم (?:ي|ت)تحقق|لم (?:ي|ت)حقق|غير محقق)',...
+        'لم (?:ي|ت)تحقق (?:القيمة المستهدفة|قيمة الهدف|دالة الهدف)',...
+        '(?:القرار|الحل) (?:غير مستوف|لا يحقق (?:القيود|الشرط)|لم يجتز القيود)'};
+    conflict=any(cellfun(@(pattern)~isempty(regexp(t,pattern,'once')),terms));
+end
+if ~conflict&&contains(prompt,'لا يُستدل به على الاستقرار')
+    parts=regexp(t,'[.؟!؛،]','split');
+    for k=1:numel(parts)
+        clause=parts{k};
+        if ~contains(clause,'الفاصل')&&~contains(clause,'فاصل الثقة'),continue;end
+        if ~isempty(regexp(clause,'(?:^|\s)(?:ولا|فلا|لا|لم|لن|ليس|دون|غير|عدم|ما لم)\s','once')),continue;end
+        if ~isempty(regexp(clause,'(?:يثبت|يؤكد|يعني|يبين|يدل على)[^.!؟،؛]{0,48}(?:مستقر|استقرار)','once'))
+            conflict=true;return
+        end
+    end
 end
 end
 

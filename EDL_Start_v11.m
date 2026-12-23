@@ -1520,7 +1520,7 @@ m.baseline.k=2;bad=edl.solve(m,'evaluate');
 sequence=200;seen={};steps={};cancelAt=0;
 [answer,model,n]=edl.freeExplain(prompt,@fixture,@progress);
 assert(n==1&&strcmp(answer,'تفسير تجريبي')&&strcmp(model,seen{1})&&numel(seen)==1);
-for bad=[-1 -2 -3 -8 -9 -10 -12 404 408 500 502 503 504 0]
+for bad=[-1 -2 -3 -8 -9 -10 -12 -13 -14 404 408 500 502 503 504 0]
     seen={};steps={};sequence=[bad 200];
     [answer,model,n]=edl.freeExplain(prompt,@fixture,@progress);
     assert(n==2&&numel(unique(seen))==2&&strcmp(model,seen{2})&&strcmp(answer,'تفسير تجريبي'));
@@ -1535,6 +1535,9 @@ expected={'Denied','FreeOnly','Denied','Limit','Provider','Cost','Limit','Unsafe
 for j=1:numel(codes)
     sequence=[codes(j) 200];checkFailure(expected{j},1);
 end
+seen={};steps={};sequence=-15;
+[~,~,n]=edl.freeExplain(prompt,@fixture,@progress);assert(n==1);
+sequence=[-14 -13 -14];checkFailure('Conflict',3);
 sequence=[-3 -1 -2];checkFailure('Reply',3);
 sequence=[-2 429 200];checkFailure('Limit',2);
 sequence=[-2 200];cancelAt=2;checkFailure('Cancelled',1);
@@ -1583,6 +1586,9 @@ fprintf('PASS: distinct free models, incomplete replies, stop conditions and pri
             case -9,reply.choices.message.content=[];
             case -10,reply=[];
             case -11,reply.choices.finish_reason='content_filter';
+            case -13,reply.choices.message.content='القيمة المستهدفة 2 لم تُحقَّق.';
+            case -14,reply.choices.message.content='الفاصل بين محاكاة القياس والاستقرار يبين أن التوافر مستقر.';
+            case -15,reply.choices.message.content='فاصل الثقة لا يثبت الاستقرار.';
             case -12,status=429;reply.error.code=429;reply.error.metadata.raw='temporarily rate-limited upstream';
             otherwise,status=code;reply=struct('error','PRIVATE_MARKER');
         end
@@ -1683,6 +1689,8 @@ if show,w.Visible='on';end
         source.Text=sprintf('OpenRouter  •  %s  •  المحاولة %d من %d',model,n,total);
         if n==1
             msg='بانتظار التفسير. قد يستغرق الرد أكثر من دقيقة.';
+        elseif strcmp(reason,'EDL:Conflict')
+            msg='تعارض الرد مع نتيجة الحساب. نطلب تفسيرًا من نموذج مجاني آخر.';
         elseif strcmp(reason,'EDL:Reply')
             msg='الرد السابق فارغ أو غير مكتمل. نعيد الطلب تلقائيًا بنموذج مجاني آخر.';
         else
@@ -2101,10 +2109,13 @@ for attempt=1:numel(routes)
         seen=[seen regexprep(candidates,':free$','') {actual}];
         answer=validateReply(status,data,model);
         if duplicate,incomplete();end
+        if contradictsStudy(prompt,answer)
+            error('EDL:Conflict','تعارض التفسير مع نتيجة MATLAB. راجع الشرح المحلي وتقرير الحسابات.');
+        end
         return
     catch problem
         %% User, account, cost and policy errors must never trigger another request.
-        retryable={'EDL:Reply','EDL:Network','EDL:Unavailable','EDL:Temporary'};
+        retryable={'EDL:Reply','EDL:Conflict','EDL:Network','EDL:Unavailable','EDL:Temporary'};
         if attempt==numel(routes)||~any(strcmp(problem.identifier,retryable))
             rethrow(problem);
         end
@@ -2182,6 +2193,30 @@ if ~ischar(raw)||~isrow(raw)||isempty(strtrim(raw))||numel(raw)>16000,incomplete
 answer=strtrim(raw);
 if ~isempty(regexpi([answer ' ' model],'sk-or-|Bearer\s','once'))
     error('EDL:Unsafe','تعذّر عرض الرد بأمان. الشرح المحلي متاح.');
+end
+end
+
+function conflict=contradictsStudy(prompt,answer)
+%% Narrow language checks for explicit reversals. Never infer correctness from fluency.
+t=regexprep(answer,'[ـً-ٟ]','');
+t=regexprep(t,'\s+',' ');
+conflict=false;
+if contains(prompt,'اجتاز القرار القيود المعتمدة')
+    terms={'(?:القيمة المستهدفة|دالة الهدف|الهدف المطلوب|قيمة الهدف)[^.!؟،؛]{0,28}(?:لم (?:ي|ت)تحقق|لم (?:ي|ت)حقق|غير محقق)',...
+        'لم (?:ي|ت)تحقق (?:القيمة المستهدفة|قيمة الهدف|دالة الهدف)',...
+        '(?:القرار|الحل) (?:غير مستوف|لا يحقق (?:القيود|الشرط)|لم يجتز القيود)'};
+    conflict=any(cellfun(@(pattern)~isempty(regexp(t,pattern,'once')),terms));
+end
+if ~conflict&&contains(prompt,'لا يُستدل به على الاستقرار')
+    parts=regexp(t,'[.؟!؛،]','split');
+    for k=1:numel(parts)
+        clause=parts{k};
+        if ~contains(clause,'الفاصل')&&~contains(clause,'فاصل الثقة'),continue;end
+        if ~isempty(regexp(clause,'(?:^|\s)(?:ولا|فلا|لا|لم|لن|ليس|دون|غير|عدم|ما لم)\s','once')),continue;end
+        if ~isempty(regexp(clause,'(?:يثبت|يؤكد|يعني|يبين|يدل على)[^.!؟،؛]{0,48}(?:مستقر|استقرار)','once'))
+            conflict=true;return
+        end
+    end
 end
 end
 
@@ -2351,10 +2386,13 @@ switch o.action
         else
             verdict='اجتاز المرشح القيود، ولم تثبت أمثليته الشاملة. قارن النتائج مع ميزانية بحث أكبر.';
         end
-        lines={verdict,decision(r.x),sprintf('أفق القرار هو %s. اتجاه التحسين هو %s وقيمة الهدف %.9g.',horizon,direction,r.objective)};
+        lines={verdict,decision(r.x),sprintf('أفق القرار هو %s. اتجاه التحسين هو %s. القيمة المحسوبة لدالة الهدف عند هذا القرار هي %.9g.',horizon,direction,r.objective)};
         if maintenance
             lines{2}=sprintf('عدد الفنيين (k) يساوي %g لخدمة %g أجهزة. متوسط التشغيل %g ومتوسط الإصلاح %g بوحدة زمن النموذج.',...
                 r.x.k,m.constants.D,m.constants.life,m.constants.repair);
+        end
+        if o.feasible&&strcmp(o.action,'optimize')
+            lines{end+1}='اجتاز القرار القيود المعتمدة. قيمة الدالة المحسوبة ليست حدًا مطلوبًا.';
         end
         lines{end+1}=['مؤشرات القرار  ' values(r.metrics)];
         if isfield(o,'corners')
@@ -2405,6 +2443,9 @@ switch o.action
             ci=r.intervals.(focus);
             lines{end+1}=sprintf('محاكاة القياس (%d تكرارًا) لمؤشر %s أعطت متوسطًا %.7g وفاصل ثقة %.5g%% من %.7g إلى %.7g.',...
                 r.run.n,label,ci(1),100*m.confidence,ci(2),ci(3));
+            if strcmp(m.horizon,'window')
+                lines{end+1}='فاصل الثقة يصف دقة التقدير ضمن نافذة القياس فقط. لا يُستدل به على الاستقرار.';
+            end
             if strcmp(m.horizon,'steady')
                 lines{end+1}='يخص الفاصل نافذة المحاكاة فقط. حُسب قرار الاستقرار تحليليًا.';
             elseif ~r.analytic&&~isempty(r.supported)&&~r.supported
@@ -2464,7 +2505,8 @@ lines=lines(:);
 if isfield(o,'traceSelected')&&o.traceSelected
     lines=[{'يعرض الرسم مسارًا واحدًا للمحاكاة. أما المؤشرات أدناه فتلخّص الدراسة كاملة.'};lines];
 end
-instructions=['اشرح بالعربية نتيجة الدراسة الهندسية لطالب في فقرة قصيرة. استند فقط إلى الأرقام المعروضة. ' ...
+instructions=['اكتب فقرة عربية موجزة بلغة سليمة، دون خلط اللغات أو تكرار المطلوب. التزم بحكم MATLAB على استيفاء القيود والأمثلية. ' ...
+    'قيمة دالة الهدف هي ناتج الحساب. لا تتعامل معها كشرط إضافي. ' ...
     'بيّن أثر النتيجة وحدود الاستدلال وخطوة تحقق مفيدة. لا تفترض وحدات أو أسبابًا، ولا توصِ بمرشح غير مستوفٍ. ' ...
     'ميّز بين فاصل المحاكاة والاستقرار وبين اجتياز القيود وإثبات الأمثلية.'];
 prompt=strjoin([{instructions};lines],newline);
