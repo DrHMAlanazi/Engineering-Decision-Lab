@@ -7,7 +7,7 @@
 الفصل الدراسي الأول من العام الدراسي 2026–2027
 
 **إعداد الطالب** حامد محمد العنزي · **الرقم الجامعي** `2500012`  
-**أستاذ المقرر** البروفيسور عبدالله أبو صرة · [aabusorrah@kau.edu.sa](mailto:aabusorrah@kau.edu.sa)
+**أستاذ المقرر** البروفيسور عبدالله أبو صرة · [Google Scholar](https://scholar.google.com/citations?user=jSlvI8YAAAAJ&hl=en)
 
 ## تشغيل الإصدار 1.1
 

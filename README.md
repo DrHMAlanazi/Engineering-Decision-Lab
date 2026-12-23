@@ -7,7 +7,7 @@
 الفصل الدراسي الأول من العام الدراسي 2026–2027
 
 **إعداد الطالب** حامد محمد العنزي · **الرقم الجامعي** `2500012`  
-**أستاذ المقرر** البروفيسور عبدالله أبو صرة · [aabusorrah@kau.edu.sa](mailto:aabusorrah@kau.edu.sa)
+**أستاذ المقرر** البروفيسور عبدالله أبو صرة · [Google Scholar](https://scholar.google.com/citations?user=jSlvI8YAAAAJ&hl=en)
 
 [دليل النماذج](EDL/Models_AR.md) · [مرجع الاستخدام والبرمجة](EDL/README.md) · [أمثلة المقرر](EDL/Course_AR.md) · [English quick start](#english-quick-start)
 
@@ -142,7 +142,7 @@ King Abdulaziz University · Faculty of Engineering · Department of Electrical 
 First semester of the 2026–2027 academic year
 
 **Student** Hamed Mohammed Alanazi · **Student ID** `2500012`  
-**Course instructor** Dr. Abdullah Abusorrah · [aabusorrah@kau.edu.sa](mailto:aabusorrah@kau.edu.sa)
+**Course instructor** Dr. Abdullah Abusorrah · [Google Scholar](https://scholar.google.com/citations?user=jSlvI8YAAAAJ&hl=en)
 
 Engineering Decision Lab is an Arabic-language MATLAB app and a callable simulation and optimization library. Its 15 examples cover maintenance, queues, Markov models, energy, charging profiles, inventory and resource allocation.
 

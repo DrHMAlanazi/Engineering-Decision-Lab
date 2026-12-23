@@ -5,14 +5,14 @@
 الفصل الدراسي الأول من العام الدراسي 2026–2027
 
 **إعداد الطالب** حامد محمد العنزي · **الرقم الجامعي** `2500012`  
-**أستاذ المقرر** البروفيسور عبدالله أبو صرة · [aabusorrah@kau.edu.sa](mailto:aabusorrah@kau.edu.sa)
+**أستاذ المقرر** البروفيسور عبدالله أبو صرة · [Google Scholar](https://scholar.google.com/citations?user=jSlvI8YAAAAJ&hl=en)
 
 **EE703 — Modeling, Simulation and Optimization of ECE Systems**  
 King Abdulaziz University · Faculty of Engineering · Department of Electrical and Computer Engineering  
 First semester of the 2026–2027 academic year
 
 **Student** Hamed Mohammed Alanazi · **Student ID** `2500012`  
-**Course instructor** Dr. Abdullah Abusorrah · [aabusorrah@kau.edu.sa](mailto:aabusorrah@kau.edu.sa)
+**Course instructor** Dr. Abdullah Abusorrah · [Google Scholar](https://scholar.google.com/citations?user=jSlvI8YAAAAJ&hl=en)
 
 تربط هذه الخريطة نطاق المقرر في الصفحة الأولى من خطة EE703 بأنشطة الأسابيع في الصفحة الثانية. المعيار هنا ما يمكن للطالب تنفيذه وتفسيره. الامتحانان في الأسبوعين 7 و13 يبقيان تقييمين مستقلين.
 
