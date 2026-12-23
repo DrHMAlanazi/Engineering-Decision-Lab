@@ -1,5 +1,7 @@
 # مختبر القرار الهندسي | Engineering Decision Lab
 
+[MATLAB Central File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185618-engineering-decision-lab) · [Open in MATLAB Online](https://matlab.mathworks.com/open/fileexchange/v1?id=185618)
+
 **MATLAB · EE703 · الإصدار 1.1**  
 [دليل النماذج](EDL/Models_AR.md) · [مرجع الاستخدام والبرمجة](EDL/README.md) · [أمثلة المقرر](EDL/Course_AR.md) · [English quick start](#english-quick-start)
 
