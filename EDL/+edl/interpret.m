@@ -33,6 +33,24 @@ switch o.action
                 r.x.k,m.constants.D,m.constants.life,m.constants.repair);
         end
         lines{end+1}=['مؤشرات القرار  ' values(r.metrics)];
+        if isfield(o,'corners')
+            %% Only numerical, verified results are sent. Never include labels or the user's question.
+            shape=o.corners;
+            lines{end+1}=sprintf('عدد الرؤوس المستوفية للقيود الأصلية %d.',size(shape.vertices,1));
+            if ~isempty(shape.planFeasible)
+                state={'غير مستوفية','مستوفية'};
+                lines{end+1}=sprintf('الخطة المقترحة (%.8g, %.8g) قيمتها %.8g وهي %s للقيود الأصلية.',...
+                    m.labStudy.plan(1),m.labStudy.plan(2),shape.planScore,state{1+shape.planFeasible});
+            end
+            alt=shape.alternate;
+            if ~isempty(alt)&&alt.feasible&&alt.bounded
+                lines{end+1}=sprintf('مع الحدود البديلة يكون الحل (%.8g, %.8g) بقيمة %.8g. التغير عن القيمة المثلى الأصلية %+.8g.',...
+                    alt.bestPoint(1),alt.bestPoint(2),alt.bestScore,shape.delta);
+                if ~isempty(alt.planFeasible)
+                    lines{end+1}=['الخطة المقترحة ' state{1+alt.planFeasible} ' للحدود البديلة.'];
+                end
+            end
+        end
         if ~isempty(r.secondary)
             sign=1;bound='الأدنى';
             if strcmp(m.sense2,'min'),sign=-1;bound='الأعلى';end

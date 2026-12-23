@@ -13,42 +13,74 @@ m.baseline.k=2;bad=edl.solve(m,'evaluate');
 [~,p]=edl.interpret(edl.solve(m,'compare'));assert(contains(p,'المرجعي'));
 [~,p]=edl.interpret(edl.sweep(m,'repair',[2 2.1]));assert(contains(p,'1 من 2'));
 [~,p]=edl.interpret(edl.noise(14,30,703,20));assert(contains(p,'التحقق'));
-[answer,model]=edl.freeExplain(prompt,@fixture);
-assert(strcmp(answer,'تفسير تجريبي')&&strcmp(model,'sample/model:free'));
-codes=[401 402 403 404 429 500 503 0 -1 -2 -3 -4 -5 -6 -7];
-expected={'Denied','FreeOnly','Denied','FreeOnly','Limit','Provider','FreeOnly',...
-    'Network','Reply','Reply','Reply','Cost','Limit','Reply','Key'};
-for j=1:numel(codes)
-    code=codes(j);
-    failed=false;
-    try
-        edl.freeExplain(prompt,@badFixture);
-    catch ex
-        failed=strcmp(ex.identifier,['EDL:' expected{j}])&&~contains(ex.message,'PRIVATE_MARKER');
-    end
-    assert(failed,'An invalid provider response was accepted.');
+%% Simulate complete, empty, truncated, unavailable and rejected replies.
+sequence=200;seen={};steps={};cancelAt=0;
+[answer,model,n]=edl.freeExplain(prompt,@fixture,@progress);
+assert(n==1&&strcmp(answer,'تفسير تجريبي')&&strcmp(model,seen{1})&&numel(seen)==1);
+for bad=[-1 -2 -3 -8 -9 -10 -12 404 408 500 502 503 504 0]
+    seen={};steps={};sequence=[bad 200];
+    [answer,model,n]=edl.freeExplain(prompt,@fixture,@progress);
+    assert(n==2&&numel(unique(seen))==2&&strcmp(model,seen{2})&&strcmp(answer,'تفسير تجريبي'));
+    assert(numel(steps)==numel(seen));
 end
-fprintf('PASS: offline interpretations, private text exclusion, free-only routing and simulated responses.\n');
+seen={};steps={};sequence=[-3 -2 200];
+[answer,model,n]=edl.freeExplain(prompt,@fixture,@progress);
+assert(n==3&&numel(unique(seen))==3&&strcmp(model,seen{3})&&strcmp(answer,'تفسير تجريبي'));
+%% No retries on account errors, unsafe replies, content filters or nonzero cost.
+codes=[401 402 403 429 400 -4 -5 -6 -7 -11];
+expected={'Denied','FreeOnly','Denied','Limit','Provider','Cost','Limit','Unsafe','Key','Filtered'};
+for j=1:numel(codes)
+    sequence=[codes(j) 200];checkFailure(expected{j},1);
+end
+sequence=[-3 -1 -2];checkFailure('Reply',3);
+sequence=[-2 429 200];checkFailure('Limit',2);
+sequence=[-2 200];cancelAt=2;checkFailure('Cancelled',1);
+fprintf('PASS: distinct free models, incomplete replies, stop conditions and private text exclusion.\n');
+    function checkFailure(tag,count)
+        seen={};steps={};failed=false;
+        try
+            edl.freeExplain(prompt,@fixture,@progress);
+        catch ex
+            failed=strcmp(ex.identifier,['EDL:' tag])&&~contains(ex.message,'PRIVATE_MARKER');
+        end
+        assert(failed&&numel(seen)==count,'Unexpected retry count or unsafe response for %s.',tag);
+    end
+    function active=progress(index,total,id,reason)
+        assert(total==3&&index==numel(steps)+1&&isempty(reason)==(index==1));
+        steps{end+1}=id;active=index~=cancelAt;
+    end
     function [status,reply]=fixture(url,body)
         assert(strcmp(url,'https://openrouter.ai/api/v1/chat/completions'));
-        assert(strcmp(body.model,'openrouter/free')&&~isfield(body,'models'));
+        if isempty(seen)
+            assert(strcmp(body.model,'openrouter/free')&&~isfield(body,'models'));
+            id='google/gemma-4-31b-it:free';
+            if sequence(1)>=400||ismember(sequence(1),[-10 0]),id='openrouter/free';end
+        else
+            assert(~isfield(body,'model')&&all(endsWith(body.models,':free')));
+            assert(~any(ismember(body.models,seen))&&strcmp(body.models{1},steps{end}));
+            id=body.models{end};
+        end
         assert(isequal(body.provider.max_price,struct('prompt',0,'completion',0,'request',0)));
         assert(numel(body.messages)==1&&strcmp(body.messages{1}.content,prompt));
         assert(~contains(jsonencode(body),'PRIVATE_MARKER'));
-        status=200;reply.model='sample/model:free';reply.usage.cost=0;
+        seen{end+1}=id;code=sequence(numel(seen));
+        status=200;reply.model=id;reply.usage.cost=0;
         reply.choices.message.content='تفسير تجريبي';reply.choices.finish_reason='stop';
-    end
-    function [status,reply]=badFixture(url,body)
-        [status,reply]=fixture(url,body);
         switch code
+            case 200,return
             case 0,error('PRIVATE_MARKER');
             case -1,reply.choices=[];
             case -2,reply.choices.message.content=' ';
-            case -3,reply.choices.finish_reason='length';
+            case -3,reply.choices.finish_reason='length';reply.choices.message.content='PRIVATE_MARKER';
             case -4,reply.usage.cost=1;
             case -5,reply.error.code=429;
             case -6,reply.choices.message.content='Bearer PRIVATE_MARKER';
             case -7,error('EDL:Key','PRIVATE_MARKER');
+            case -8,reply.choices=rmfield(reply.choices,'finish_reason');
+            case -9,reply.choices.message.content=[];
+            case -10,reply=[];
+            case -11,reply.choices.finish_reason='content_filter';
+            case -12,status=429;reply.error.code=429;reply.error.metadata.raw='temporarily rate-limited upstream';
             otherwise,status=code;reply=struct('error','PRIVATE_MARKER');
         end
     end

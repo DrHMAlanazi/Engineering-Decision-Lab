@@ -6,7 +6,7 @@ if withUI&&exist('OCTAVE_VERSION','builtin')
 end
 t=tic;
 saved=rng;
-assert(edl.simTests());edl.optTests();edl.explainTests();
+assert(edl.simTests());edl.optTests();edl.explainTests();edl.cornerTests();
 fprintf('PASS: distribution diagnostics, clocks, traces, CTMC and DTMC.\n');
 %% Operator precedence, vectorization, invalid syntax and nonfinite data.
 assert(edl.expr('2**3^2 + -2^2 + 2^-2',struct())==508.25);
@@ -107,6 +107,7 @@ assert(strcmp(selected,'Trace')&&~any(strcmp(modes,'Search')));
 assert(isequal(saved,rng),'Regression tests changed the caller RNG.');
 fprintf('PASS: model exchange, typed seeds, nested conditions, validation and plot choices.\n');
 if withUI
+    edl.courseTests();
     uiCounts=edl.uiTests(tmp);
     assert(uiCounts.models==15 && uiCounts.studies>=55 && uiCounts.redraws>=194 && uiCounts.png==2);
     fprintf('PASS: app execution and nonblank chart images verified.\n');

@@ -2,6 +2,7 @@ function a=report(o)
 %% Plain lines shared by the app and the printable report.
 m=o.model;
 a={['# ' m.title],sprintf('%s    |    %.3f s    |    %s',o.action,o.seconds,o.version)};
+if isfield(o,'corners'),a=[a reshape(o.corners.lines,1,[])];end
 if isfield(o,'result')
     r=o.result;z=r.run;
     if ~o.feasible

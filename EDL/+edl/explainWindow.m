@@ -16,8 +16,8 @@ g=panel(local,{30,'1x'});
 heading(g,'قراءة مباشرة للحسابات  •  تعمل بلا مفتاح أو اتصال خارجي',teal,15);
 brief=readout(g,summary);
 g=panel(ai,{26,28,95,36,23,'1x'});
-heading(g,'نماذج مجانية فقط  •  openrouter/free  •  يخضع التوفر وحدود الاستخدام للمزوّد',teal,14);
-heading(g,'سيُرسل النص أدناه إلى OpenRouter ومزوّد النموذج عند الضغط على إرسال. راجعه قبل المشاركة.',ink,13);
+heading(g,'نماذج مجانية فقط  •  حتى 3 محاولات تلقائية بنماذج مختلفة عند تعذّر الحصول على رد كامل',teal,14);
+heading(g,'عند الإرسال، يتلقى OpenRouter ومزوّدو النماذج المستخدمة الملخص نفسه. راجع الأرقام قبل مشاركتها.',ink,13);
 preview=readout(g,splitLines(prompt));
 tools=uigridlayout(g,[1 3],'ColumnWidth',{'1x',190,190},'Padding',[0 0 0 0]);
 keyStatus=heading(tools,'المفتاح خاص بكل مستخدم.',muted,12);
@@ -72,14 +72,11 @@ if show,w.Visible='on';end
             if isvalid(w),keyStatus.Text='تعذر الوصول إلى خزنة MATLAB.';end
             return
         end
-        source.Text='بانتظار نموذج مجاني من OpenRouter…';
-        response.Value={'قد يستغرق الرد أكثر من دقيقة. انتظر اكتمال الطلب قبل استخدام الواجهة.'};drawnow;
-        if ~isvalid(w),return;end
         try
-            [result,model]=edl.freeExplain(prompt);
+            [result,model,attempt]=edl.freeExplain(prompt,[],@showAttempt);
             if ~isvalid(w),return;end
             response.Value=splitLines(result);
-            source.Text=['OpenRouter  •  ' model '  •  راجع الأرقام في التقرير.'];
+            source.Text=sprintf('OpenRouter  •  %s  •  المحاولة %d  •  راجع الأرقام في التقرير.',model,attempt);
         catch ex
             if ~isvalid(w),return;end
             source.Text='تعذر إكمال التفسير الخارجي. الشرح المحلي متاح.';
@@ -87,6 +84,21 @@ if show,w.Visible='on';end
             if startsWith(ex.identifier,'EDL:'),msg=ex.message;end
             response.Value={msg};
         end
+    end
+    function active=showAttempt(n,total,model,reason)
+        active=isvalid(w);
+        if ~active,return;end
+        if n>1,model='نموذج مجاني بديل';end
+        source.Text=sprintf('OpenRouter  •  %s  •  المحاولة %d من %d',model,n,total);
+        if n==1
+            msg='بانتظار التفسير. قد يستغرق الرد أكثر من دقيقة.';
+        elseif strcmp(reason,'EDL:Reply')
+            msg='الرد السابق فارغ أو غير مكتمل. نعيد الطلب تلقائيًا بنموذج مجاني آخر.';
+        else
+            msg='تعذّر إكمال الطلب السابق. نجرّب نموذجًا مجانيًا آخر تلقائيًا.';
+        end
+        response.Value={msg};drawnow;
+        active=isvalid(w);
     end
     function enableControls()
         if isvalid(w),send.Enable='on';editKey.Enable='on';end

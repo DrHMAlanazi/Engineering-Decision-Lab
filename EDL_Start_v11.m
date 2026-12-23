@@ -1,5 +1,5 @@
 function folder=EDL_Start_v11(mode)
-%% Engineering Decision Lab 1.2 | EE703 | Hamed Mohammed Alanazi
+%% Engineering Decision Lab 1.3 | EE703 | Hamed Mohammed Alanazi
 %% Press Run to launch. Use EDL_Start_v11('test') to test graphics before launch.
 %% For numerical checks without graphics use EDL_Start_v11(false); RunTests(false)
 %% Plain UTF-8 sources are embedded below. Existing installations are retained.
@@ -15,7 +15,7 @@ if ~isfile(stamp)
     source=readLocal([mfilename('fullpath') '.m']);
     source=strrep(source,sprintf('\r\n'),newline);
     [beg,stop,entries]=regexp(source,'(?m)^%%@EDL:([A-Za-z0-9_+./]+)\n','start','end','tokens');
-    assert(numel(beg)==60+1&&strcmp(entries{end}{1},'DONE'),'Incomplete source file.');
+    assert(numel(beg)==66+1&&strcmp(entries{end}{1},'DONE'),'Incomplete source file.');
     staging=tempname(here);
     [ok,msg]=mkdir(staging);assert(ok&&isempty(msg),'Cannot prepare installation. %s',msg);
     guard=onCleanup(@()discardStaging(staging));
@@ -29,18 +29,18 @@ if ~isfile(stamp)
         writeLocal(dest,block);
         assert(strcmp(readLocal(dest),block),'Read-back failed for %s',name);
     end
-    writeLocal(fullfile(staging,'.edl-installed'),'Engineering Decision Lab 1.2');
+    writeLocal(fullfile(staging,'.edl-installed'),'Engineering Decision Lab 1.3');
     assert(~isfolder(folder)&&~isfile(folder),'Destination changed while installing.');
     [ok,msg]=movefile(staging,folder);assert(ok,'Installation failed. %s',msg);
     clear guard
 end
-assert(strcmp(readLocal(stamp),'Engineering Decision Lab 1.2'),'Version mismatch. Use the complete 1.2 package, or start the new launcher alone in an empty folder.');
+assert(strcmp(readLocal(stamp),'Engineering Decision Lab 1.3'),'Version mismatch. Use the complete 1.3 package, or start the new launcher alone in an empty folder.');
 addpath(folder,'-begin');rehash;
 assert(strcmp(which('EngineeringDecisionLab'),fullfile(folder,'EngineeringDecisionLab.m'))&&...
     strcmp(which('RunTests'),fullfile(folder,'RunTests.m'))&&...
     strcmp(which('edl.app'),fullfile(folder,'+edl','app.m')),...
     'Another EDL copy is active. Select the folder containing the new installer and run it again.');
-fprintf('Engineering Decision Lab 1.2   %s\n',folder);
+fprintf('Engineering Decision Lab 1.3   %s\n',folder);
 if testing
     RunTests(true);
     EngineeringDecisionLab();
@@ -83,16 +83,18 @@ f=uifigure('Name','Engineering Decision Lab   |   EE703','Visible','off',...
 %% Keep controls readable when the browser gives the app a small viewport.
 canvas=uipanel(f,'BorderType','none','BackgroundColor',pale,'Scrollable','off');
 fitCanvas([],[]);f.SizeChangedFcn=@fitCanvas;
-root=uigridlayout(canvas,[4 1],'RowHeight',{50,40,'1x',32},'BackgroundColor',pale,...
+studio=uipanel(canvas,'Units','normalized','Position',[0 0 1 1],'BorderType','none','Visible','off');
+root=uigridlayout(studio,[4 1],'RowHeight',{50,40,'1x',32},'BackgroundColor',pale,...
     'Padding',[14 10 14 10],'RowSpacing',7);
 head=uigridlayout(root,[1 3],'ColumnWidth',{245,'1x',155},'BackgroundColor',ink,'Padding',[14 5 14 5]);
 label(head,'ENGINEERING  /  DECISION LAB',15,white);
 caption=label(head,'',17,white);caption.HorizontalAlignment='center';
-tag=label(head,'EE703    •    MATLAB',14,[.51 .88 .8]);tag.HorizontalAlignment='right';
-tools=uigridlayout(root,[1 7],'ColumnWidth',{'1x',78,84,85,110,105,118},'Padding',[0 0 0 0],'BackgroundColor',pale);
+button(head,'الرئيسية',@showHome,teal);
+tools=uigridlayout(root,[1 8],'ColumnWidth',{'1x',72,86,73,100,103,97,112},'Padding',[0 0 0 0],'BackgroundColor',pale);
 pick=uidropdown(tools,'Items',names,'ItemsData',1:numel(names),'Value',1,'ValueChangedFcn',@choose);
 button(tools,'جديد',@newModel,ink);button(tools,'استيراد',@openFile,ink);
 button(tools,'حفظ',@saveFile,ink);
+reopen=button(tools,'تعديل المسألة',@reopenLinear,ink);reopen.Enable='off';
 button(tools,'تقييم ثابت',@(~,~)runStudy('evaluate'),teal);
 button(tools,'الأمثلية',@(~,~)runStudy('optimize'),teal);
 exportTop=button(tools,'تصدير النتيجة',@saveReport,ink);
@@ -183,7 +185,9 @@ details=span(uitextarea(g,'Editable','off','FontSize',14),2,[1 4]);
 plain={'description','units','laws','assumptions','notes','validation'};
 objects={'variables','constants','baseline','random','metrics','states','events','matrix','stopping','references','scenarios','constraints','search','chance'};
 singles={'title','objective','objective2','sense','sense2','horizon'};
-populate(edl.model(paths{1}));
+%% The gallery owns startup. Examples enter the workspace only after a selection.
+wizard=[];explainButton.Enable='off';exportTop.Enable='off';exportBottom.Enable='off';
+gallery=edl.gallery(canvas,names,@example,@beginStudy,@openFile,@returnToStudy);
 f.CloseRequestFcn=@closeApp;
 api=struct('collect',@collect,'run',@runStudy,'load',@loadCustom,'last',@getLast,'axes',ax);
 api.fields=fields;api.metric=metric;api.chart=chart;api.tabs=tabs;api.pages=pages;
@@ -191,6 +195,8 @@ api.picker=pick;api.param=param;api.grid=gridVals;api.paired=pairBox;
 api.save=@writeModel;api.export=@writeReport;api.preview=@preview;api.warm=@warmDesign;
 api.explainButton=explainButton;api.explain=@explainResult;
 api.new=@newModel;api.edit=@editValues;api.details=details;api.exportButton=exportTop;
+api.home=gallery;api.start=@beginStudy;api.goHome=@showHome;api.resume=@returnToStudy;
+api.acceptLinear=@acceptLinear;api.acceptCourse=@acceptCourse;api.reopen=@reopenLinear;
 f.UserData=api;
 if show,f.Visible='on';end
 
@@ -199,6 +205,9 @@ if show,f.Visible='on';end
         canvas.Position=[1 1 max(1080,dims(3)-2) max(690,dims(4)-2)];
     end
     function closeApp(~,~)
+        if ~isempty(wizard)&&isgraphics(wizard)
+            figure(wizard);return
+        end
         if mayDiscard(),closeExplanation();delete(f);end
     end
     function closeExplanation()
@@ -231,6 +240,7 @@ if show,f.Visible='on';end
     function populate(m)
         [~,serializable]=edl.encode(m);
         current=m;pairBox.Value=m.paired;
+        reopen.Enable=onOff(isfield(m,'labStudy'));
         for a=1:numel(plain),k=plain{a};fields.(k).Value=linesOf(m.(k));end
         for a=1:numel(objects)
             k=objects{a};
@@ -249,6 +259,7 @@ if show,f.Visible='on';end
         end
         updateActions();
         caption.Text=m.title;tabs.SelectedTab=pages{1};dirty=false;resetOutput();
+        returnToStudy([],[]);
         status.Text='عدّل النموذج أو شغّل التقييم والأمثلية مباشرة. راجع الوحدات والافتراضات قبل اعتماد أي قرار.';
     end
     function m=collect()
@@ -269,6 +280,10 @@ if show,f.Visible='on';end
         m=edl.model(m);
     end
     function changed(~,~)
+        %% A direct change can invalidate the saved geometry and candidate.
+        if isfield(current,'labStudy')
+            current=rmfield(current,'labStudy');reopen.Enable='off';
+        end
         dirty=true;caption.Text=fields.title.Value;resetOutput();updateActions();
         status.Text='تغيّر النموذج. أعد التشغيل لتحديث النتائج.';
     end
@@ -306,10 +321,55 @@ if show,f.Visible='on';end
             pick.Value=oldIndex;warn(ex);
         end
     end
-    function newModel(~,~)
+    function showHome(varargin)
+        closeExplanation();studio.Visible='off';gallery.home();
+        gallery.resume.Enable=onOff(~isempty(current));gallery.panel.Visible='on';
+    end
+    function returnToStudy(varargin)
+        if isempty(current),return;end
+        gallery.panel.Visible='off';studio.Visible='on';
+    end
+    function example(index)
         if ~mayDiscard(),return;end
-        q=edl.model(14);q.title='نموذج جديد';q.description='';q.laws='';q.assumptions='';q.validation='';q.scenarios=[];q.units='';
-        loadCustom(q);dirty=true;
+        pick.Value=index;oldIndex=index;populate(edl.model(paths{index}));
+    end
+    function newModel(~,~)
+        showHome();gallery.start();
+    end
+    function [window,controller]=beginStudy(kind)
+        window=[];controller=[];
+        if ~isempty(wizard)&&isgraphics(wizard)
+            window=wizard;controller=wizard.UserData;
+            if show,figure(wizard);end
+            return
+        end
+        if ~mayDiscard(),return;end
+        switch kind
+            case 'linear'
+                [window,controller]=edl.newStudy(@acceptLinear,show);
+            case 'course'
+                [window,controller]=edl.courseStudy(@acceptCourse,show);
+        end
+        wizard=window;
+    end
+    function [window,controller]=reopenLinear(varargin)
+        window=[];controller=[];
+        if ~isfield(current,'labStudy'),return;end
+        if ~isempty(wizard)&&isgraphics(wizard)
+            if show,figure(wizard);end
+            return
+        end
+        [window,controller]=edl.newStudy(@acceptLinear,show,current.labStudy);
+        wizard=window;
+    end
+    function acceptCourse(m)
+        loadCustom(m);dirty=true;
+        status.Text='تم إعداد الدراسة. راجع النموذج ثم اختر التقييم أو الأمثلية.';
+    end
+    function acceptLinear(m,r)
+        assert(r.feasible&&r.bounded,'تعذّر نقل المسألة للحل.');
+        loadCustom(m);dirty=true;
+        runStudy('optimize');
     end
     function openFile(~,~)
         if ~mayDiscard(),return;end
@@ -347,6 +407,7 @@ if show,f.Visible='on';end
                     mm.baseline.(xn{ii})=data{jj,3};
                     mm.variables.(xn{ii})={data{jj,4},data{jj,5},data{jj,2}};
                 end
+                if isfield(mm,'labStudy'),mm=rmfield(mm,'labStudy');end
                 populate(edl.model(mm));dirty=true;delete(window);status.Text='طُبقت القيم. احفظ التعديلات أو أعد التشغيل.';
             catch problem,if show,uialert(window,problem.message,'Check values');else,rethrow(problem);end,end
         end
@@ -494,6 +555,13 @@ elseif strcmp(action,'optimize')&&any(strcmp(modes,'Alternatives'))&&...
         (~isempty(o.model.events)||o.result.run.n==1||strcmp(o.model.horizon,'steady'))
     preferred='Alternatives';
 end
+if isfield(o,'corners')&&o.corners.regionBounded&&~isempty(o.corners.vertices)
+    preferred='Feasible region';modes=[{preferred} modes];
+    other=o.corners.alternate;
+    if ~isempty(other)&&other.regionBounded&&~isempty(other.vertices)
+        modes{end+1}='Revised region';
+    end
+end
 end
 %%@EDL:+edl/checkX.m
 function x=checkX(m,x)
@@ -568,6 +636,597 @@ else
 end
 ci=[z z-h z+h];
 assert(all(isfinite(ci)),'Nonfinite Welch interval. Rescale the scenario outcomes.');
+end
+%%@EDL:+edl/cornerStudy.m
+function r=cornerStudy(names,coef,sense,A,ops,b,lb,ub,plan,altB)
+%% Continuous two-variable LP. All calculations are local and in memory.
+%% The alternate right-hand side replaces b only. Inf means an open upper range.
+if nargin<10,altB=[];end
+if nargin<9,plan=[];end
+if isstring(names),names=cellstr(names);end
+if ischar(ops)||isstring(ops),ops=cellstr(ops);end
+if isstring(sense)&&isscalar(sense),sense=char(sense);end
+if isempty(A)&&isnumeric(A),A=zeros(0,2);end
+%% MATLAB jsondecode maps null elements of a numeric upper bound array to NaN.
+if isnumeric(ub)&&isreal(ub),ub(isnan(ub))=Inf;end
+n=size(A,1);
+if ~iscellstr(names)||numel(names)~=2||any(cellfun(@(t)isempty(strtrim(t)),names))||strcmp(names{1},names{2})||...
+        ~ischar(sense)||~any(strcmp(sense,{'max','min'}))||~iscellstr(ops)||numel(ops)~=n
+    error('EDL:Corner','اختر اسمين مختلفين واتجاه التحسين وعلاقة لكل قيد.');
+end
+ops=strtrim(ops(:));
+ops(strcmp(ops,'='))={'=='};ops(strcmp(ops,'≤'))={'<='};ops(strcmp(ops,'≥'))={'>='};
+if ~ismatrix(A)||size(A,2)~=2||~valid(A,2*n,false)||~valid(coef,2,false)||...
+        ~valid(b,n,false)||~valid(lb,2,true)||~valid(ub,2,true)||any(lb(:)==Inf)||any(ub(:)==-Inf)||...
+        (~isempty(plan)&&~valid(plan,2,false))||(~isempty(altB)&&~valid(altB,n,false))||...
+        ~all(ismember(ops,{'<=','>=','=='}))
+    error('EDL:Corner','راجع معاملات المتغيرين والحدود. يقبل كل قيد علاقة <= أو >= أو ==.');
+end
+coef=double(coef(:).');lb=double(lb(:));ub=double(ub(:));A=double(A);
+b=double(b(:));plan=double(plan(:).');altB=double(altB(:));
+r=solveOne(names,coef,sense,A,ops,b,lb,ub,plan);
+r.alternate=[];r.delta=NaN;
+if ~isempty(altB)
+    s=solveOne(names,coef,sense,A,ops,altB,lb,ub,plan);
+    r.alternate=s;
+    r.lines=[r.lines;{'';'الحالة البديلة مع ثبات بقية المعاملات'}];
+    for i=find(altB~=b).'
+        r.lines{end+1,1}=sprintf('تغيّر الطرف الأيمن للقيد %d من %.12g إلى %.12g.',i,b(i),altB(i));
+    end
+    r.lines=[r.lines;s.lines];
+    if r.feasible&&r.bounded&&s.feasible&&s.bounded
+        r.delta=s.bestScore-r.bestScore;
+        r.lines{end+1,1}=sprintf('تغيّر القيمة المثلى = %.12g - (%.12g) = %+.12g',s.bestScore,r.bestScore,r.delta);
+    else
+        r.lines{end+1,1}='لا يمكن حساب فرق محدود بين القيمتين المثليين.';
+    end
+end
+end
+
+function ok=valid(x,k,allowInf)
+ok=isnumeric(x)&&isreal(x)&&numel(x)==k&&~any(isnan(x(:)))&&(allowInf||all(isfinite(x(:))));
+end
+
+function r=solveOne(names,c,sense,A,ops,b,lb,ub,plan)
+%% Put y=0 and x=0 first for nonnegative variables. Keep only actual bounds.
+signObj=1;direction='تعظيم';
+if strcmp(sense,'min'),signObj=-1;direction='تصغير';end
+lines={sprintf('المتغيران المستمران (%s, %s)',names{:});sprintf('%s  Z = %s',direction,form(c,names))};
+for i=1:2
+    if isfinite(lb(i)),lines{end+1,1}=sprintf('%s >= %.12g',names{i},lb(i));end
+    if isfinite(ub(i)),lines{end+1,1}=sprintf('%s <= %.12g',names{i},ub(i));end
+end
+for i=1:numel(b)
+    lines{end+1,1}=sprintf('القيد %d    %s %s %.12g',i,form(A(i,:),names),ops{i},b(i));
+end
+B=[0 1;1 0];
+G=[-B;B];h=[-flipud(lb);flipud(ub)];keep=isfinite(h);
+s=ones(size(b));s(strcmp(ops,'>='))=-1;eq=strcmp(ops,'==');
+G=[G(keep,:);A.*s;-A(eq,:)];h=[h(keep);b.*s;-b(eq)];
+%% Normalize each row. A negative right side with a zero row is impossible.
+scale=max(abs(G),[],2);use=scale>0;
+impossible=any(h(~use)<0)||any(lb>ub);
+G=G(use,:)./scale(use);h=h(use)./scale(use);
+if any(~isfinite(h)),error('EDL:Corner','أعد تحجيم وحدات القيود لتجنب تجاوز دقة الأعداد.');end
+V=zeros(0,2);pairs=zeros(0,2);k=size(G,1);
+if ~impossible
+    for i=1:k-1
+        for j=i+1:k
+            D=G([i j],:);
+            if rcond(D)<64*eps,continue;end
+            v=(D\h([i j])).'+0;
+            if ~inside(G,h,v),continue;end
+            if isempty(V)||~any(all(abs(V-v)<=128*eps(max(abs(V),abs(v))),2))
+                V(end+1,:)=v;pairs(end+1,:)=[i j];
+            end
+        end
+    end
+end
+%% A strip, a half-plane, a line or the whole plane can have no vertices.
+%% Their finite optima occur on a boundary or at any point for constant cost.
+P=V;
+if isempty(P)&&~impossible
+    W=[0 0;G.*(h./sum(G.^2,2))];
+    for i=1:size(W,1)
+        if inside(G,h,W(i,:)),P(end+1,:)=W(i,:);end
+    end
+end
+r.feasible=~isempty(P);r.vertices=V;r.scores=V*c.';r.bestPoint=[];r.bestScore=NaN;
+r.bounded=false;r.regionBounded=false;r.planFeasible=[];r.planScore=[];r.rhs=b;
+if ~r.feasible
+    lines{end+1,1}='لا توجد نقطة تحقق جميع القيود والحدود معًا.';
+else
+    %% Test recession directions independently of the vertices.
+    %% Any nontrivial pointed cone has an extreme ray tangent to a boundary.
+    T=[-G(:,2) G(:,1)];rays=[T;-T;eye(2);-eye(2)];
+    improving=false;r.regionBounded=true;
+    for i=1:size(rays,1)
+        d=rays(i,:);
+        if inside(G,zeros(k,1),d)
+            r.regionBounded=false;
+            if signObj*(c*d.')>64*eps(abs(c)*abs(d.')),improving=true;end
+        end
+    end
+    r.bounded=~improving;
+    lines{end+1,1}=sprintf('عدد الرؤوس الممكنة بعد فحص جميع القيود = %d',size(V,1));
+    for i=1:size(V,1)
+        a=pairs(i,1);z=pairs(i,2);
+        lines{end+1,1}=sprintf('%s  و  %s',boundary(G(a,:),h(a),names),boundary(G(z,:),h(z),names));
+        lines{end+1,1}=pointText(V(i,:),c,r.scores(i));
+    end
+    if improving
+        r.bestScore=signObj*Inf;
+        lines{end+1,1}='يمكن تحسين الهدف بلا حد. لا توجد قيمة مثلى منتهية.';
+    else
+        score=P*c.';[~,idx]=max(signObj*score);
+        r.bestPoint=P(idx,:);r.bestScore=score(idx);
+        lines{end+1,1}=sprintf('حل أمثل    %s = %.12g    %s = %.12g    Z = %.12g',names{1},P(idx,1),names{2},P(idx,2),score(idx));
+        if ~r.regionBounded,lines{end+1,1}='المنطقة الممكنة غير محدودة والقيمة المثلى منتهية.';end
+        lines=[lines;checks(P(idx,:),A,ops,b,lb,ub,names)];
+    end
+end
+if ~isempty(plan)
+    r.planScore=plan*c.';r.planFeasible=~impossible&&inside(G,h,plan);
+    lines{end+1,1}=['الخطة المقترحة    ' pointText(plan,c,r.planScore)];
+    lines=[lines;checks(plan,A,ops,b,lb,ub,names)];
+    if ~r.planFeasible
+        lines{end+1,1}='الخطة غير ممكنة. قيمة الهدف المحسوبة لها لا تدخل في اختيار الحل الأمثل.';
+    elseif r.bounded&&abs(r.planScore-r.bestScore)<=128*eps(max(abs([r.planScore r.bestScore])))
+        lines{end+1,1}='الخطة ممكنة ومثلى.';
+    else
+        lines{end+1,1}='الخطة ممكنة ويمكن تحسينها.';
+    end
+end
+r.lines=lines;
+end
+
+function ok=inside(G,h,v)
+ok=all(isfinite(v))&&all(G*v.'-h<=64*eps(abs(G)*abs(v.')+abs(h)));
+end
+
+function lines=checks(p,A,ops,b,lb,ub,names)
+%% Show original arithmetic and the amount of each violation.
+lines=cell(0,1);
+for i=1:numel(b)
+    t=A(i,:)*p.';gap=t-b(i);
+    if strcmp(ops{i},'>='),gap=-gap;elseif strcmp(ops{i},'=='),gap=abs(gap);end
+    status='متحقق';
+    if gap>64*eps(abs(A(i,:))*abs(p.')+abs(b(i))),status=sprintf('مخالفة بمقدار %.12g',gap);end
+    lines{end+1,1}=sprintf('القيد %d    %s = %.12g    المطلوب %s %.12g    %s',i,sub(A(i,:),p),t,ops{i},b(i),status);
+end
+for i=1:2
+    if p(i)<lb(i)||p(i)>ub(i)
+        lines{end+1,1}=sprintf('المتغير %s خارج حدوده.',names{i});
+    end
+end
+end
+
+function t=pointText(p,c,value)
+t=sprintf('(%.12g, %.12g)    Z = %s = %.12g',p(1),p(2),sub(c,p),value);
+end
+
+function t=sub(c,p)
+t=sprintf('%.12g*(%.12g) %+.12g*(%.12g)',c(1),p(1),c(2),p(2));
+end
+
+function t=boundary(g,h,names)
+v=g(find(g,1));t=sprintf('%s = %.12g',form(g/v,names),h/v+0);
+end
+
+function t=form(c,names)
+t='';
+for i=1:2
+    if c(i)==0,continue;end
+    if c(i)<0,t=[t ' - '];elseif ~isempty(t),t=[t ' + '];end
+    if abs(c(i))~=1,t=[t sprintf('%.12g*',abs(c(i)))];end
+    t=[t names{i}];
+end
+if isempty(t),t='0';end
+t=strtrim(t);
+end
+%%@EDL:+edl/cornerTests.m
+function cornerTests()
+%% Synthetic regression case. No catalog files, workspace variables or UI state.
+names={'x','y'};lo=[0 0];hi=[Inf Inf];ops={'<=','<='};
+r=edl.cornerStudy(names,[7 5],'max',[1 1;2 1],ops,[14 20],lo,hi,[8 6],[14 22]);
+assert(r.feasible&&r.bounded&&r.regionBounded&&iscolumn(r.lines));
+assert(isequal(r.vertices,[0 0;10 0;0 14;6 8])&&isequal(r.scores,[0;70;70;82]));
+assert(isequal(r.bestPoint,[6 8])&&r.bestScore==82&&~r.planFeasible&&r.planScore==86);
+s=r.alternate;
+assert(isequal(s.vertices,[0 0;11 0;0 14;8 6])&&isequal(s.scores,[0;77;70;86]));
+assert(isequal(s.bestPoint,[8 6])&&s.planFeasible&&s.planScore==86&&s.bestScore==86&&r.delta==4);
+u=edl.cornerStudy(names(:),[7;5],'max',[1 1;2 1],ops(:),[14;20],lo(:),[NaN;NaN]);
+assert(isequal(r.vertices,u.vertices)&&isequal(r.bestPoint,u.bestPoint));
+
+%% Parallel, redundant and equality boundaries. The intersection is fractional.
+r=edl.cornerStudy(names,[2;1],'min',[1 1;1 0;2 2],{'=','>=','=='},[3;0.5;6],lo,hi);
+assert(size(r.vertices,1)==2&&r.bestScore==3.5&&isequal(r.bestPoint,[0.5 2.5]));
+r=edl.cornerStudy(names,[1 1],'max',[1 1;2 2],ops,[3;6],lo,hi,[1 2]);
+assert(size(r.vertices,1)==3&&r.bestScore==3&&r.planFeasible);
+r=edl.cornerStudy(names,[1 -1],'max',[],{},[],[1 2],[4 5],[4 1]);
+assert(size(r.vertices,1)==4&&r.bestScore==2&&~r.planFeasible);
+
+%% Infeasibility, one-point region, zero rows and an unbounded improving ray.
+r=edl.cornerStudy(names,[1 2],'max',[1 1],{'<='},-1,lo,hi,[0 0],0);
+assert(~r.feasible&&~r.planFeasible&&isnan(r.delta)&&r.alternate.feasible);
+assert(size(r.alternate.vertices,1)==1&&r.alternate.bestScore==0);
+r=edl.cornerStudy(names,[1 1],'max',[0 0],{'>='},1,lo,hi,[],0);
+assert(~r.feasible&&r.alternate.feasible&&~r.alternate.bounded&&r.alternate.bestScore==Inf);
+r=edl.cornerStudy(names,[1 2],'min',[1 1],{'>='},1,lo,hi);
+assert(r.feasible&&r.bounded&&~r.regionBounded&&r.bestScore==1);
+%% Lineality can give a finite optimum with no vertices.
+r=edl.cornerStudy(names,[1 0],'max',[1 0],{'<='},4,-hi,hi);
+assert(r.feasible&&isempty(r.vertices)&&~r.regionBounded&&r.bounded&&r.bestScore==4);
+r=edl.cornerStudy(names,[0 1],'min',[],{},[],-hi,hi);
+assert(r.feasible&&~r.bounded&&r.bestScore==-Inf);
+bad=false;
+try
+    edl.cornerStudy(names,[1 2],'max',[1 1],{'<'},1,lo,hi);
+catch ex
+    bad=strcmp(ex.identifier,'EDL:Corner');
+end
+assert(bad,'Invalid comparison accepted.');
+fprintf('PASS: continuous two-variable LP vertices, plans, alternatives, infeasibility and unboundedness.\n');
+end
+%%@EDL:+edl/courseStudy.m
+function [w,api]=courseStudy(onAccept,show)
+%% EE703 | بناء دراسة مستقلة من معطيات الطالب، دون تحميل حالة جاهزة.
+if nargin<2,show=true;end
+if nargin<1 || isempty(onAccept),onAccept=@openLab;end
+ink=[.07 .18 .26];teal=[.015 .43 .39];pale=[.94 .97 .975];white=[1 1 1];
+w=uifigure('Name','EE703   |   إنشاء دراسة جديدة','Visible','off',...
+    'Position',[52 42 1040 714],'AutoResizeChildren','off','Scrollable','on','Color',pale);
+canvas=uipanel(w,'BorderType','none','BackgroundColor',pale);
+resize([],[]);w.SizeChangedFcn=@resize;
+root=gridOf(canvas,{'1x'},{56,'1x',38,42});root.BackgroundColor=pale;
+header=gridOf(root,{210,'1x'},{'1x'});header.BackgroundColor=ink;
+badge=caption(header,'EE703   /   STUDY',16);badge.FontColor=[.51 .88 .8];badge.HorizontalAlignment='left';
+heading=caption(header,'مسألة جديدة من الصفر',20);heading.FontColor=white;
+tabs=uitabgroup(root);pages=cell(1,5);
+titles={'١   تعريف المسألة','٢   القرارات والثوابت','٣   المحاكاة','٤   الهدف والقيود','٥   التحقق والمراجعة'};
+for k=1:numel(pages),pages{k}=uitab(tabs,'Title',titles{k},'BackgroundColor',white);end
+status=caption(root,'اكتب عنوان المسألة واختر نوع النموذج. يمكنك الرجوع إلى أي خطوة دون فقد المدخلات.',13);
+nav=gridOf(root,{192,145,'1x',118,118},{'1x'});nav.Padding=[0 0 0 0];nav.BackgroundColor=pale;
+transfer=action(nav,'فتح الدراسة في المختبر',@accept,teal);
+action(nav,'فحص الصياغة',@preview,ink);
+caption(nav,'',12);
+action(nav,'السابق',@(~,~)move(-1),ink);
+action(nav,'التالي',@(~,~)move(1),teal);
+h=struct();
+%% ١. تحديد النظام والأساس الفيزيائي قبل كتابة الدالة الرياضية.
+a=gridOf(pages{1},{'1x','1x'},{26,36,24,'1x',24,'1x',24,'1x'});
+caption(a,'نوع النموذج',14);caption(a,'عنوان الدراسة',14);
+h.kind=uidropdown(a,'Items',{'معادلات مباشرة وأمثلية حتمية','مونت كارلو وأمثلية عشوائية',...
+    'سلسلة ماركوف متقطعة الزمن  DTMC','محاكاة أحداث  DES / CTMC / GSMP'},...
+    'ItemsData',{'direct','mc','dtmc','events'},'Value','direct','ValueChangedFcn',@switchMode);
+h.title=lineInput(a,'');
+area(a,3,[1 2],'ما السؤال الهندسي؟ حدّد ما يدخل النظام وما يقع خارج حدوده.','description');
+area(a,5,1,'الافتراضات وحدود التطبيق','assumptions');
+area(a,5,2,'القانون الحاكم أو علاقة المدخلات بالمخرجات','laws');
+area(a,7,1,'خطة التحقق أو نتيجة يدوية للمقارنة','validation');
+area(a,7,2,'وحدات المدخلات والمخرجات والزمن','units');
+%% ٢. تُترك الجداول الاختيارية فارغة للتقييم دون متغيرات قرار.
+a=gridOf(pages{2},{'1x'},{30,'1x','1x'});
+caption(a,'استخدم رموزًا إنجليزية فريدة تبدأ بحرف. اترك الصف فارغًا إذا لم تحتاجه. تعني int عددًا صحيحًا و real عددًا حقيقيًا.',13);
+h.variables=sheet(a,'متغيرات القرار  •  أدخل نقطة البدء داخل الحدود',...
+    {'الرمز','الحد الأدنى','الحد الأعلى','النوع','قيمة البدء'},{'','','','real',''},4,{'real','int'});
+h.constants=sheet(a,'الثوابت  •  معاملات النموذج المعروفة',{'الرمز','القيمة'},{'',''});
+%% ٣. لا تنتقل بيانات الأوضاع غير المحددة إلى النموذج النهائي.
+a=gridOf(pages{3},{'1x'},{30,64,'1x'});
+modeDescription=caption(a,'',14);
+settings=gridOf(a,{'1x','1x','1x','1x'},{23,31});settings.Padding=[0 0 0 0];
+caption(settings,'تكرارات التحقق',13);caption(settings,'البذرة العشوائية',13);
+caption(settings,'مستوى الثقة',13);caption(settings,'نصف عرض الفاصل المستهدف',13);
+h.runs=lineInput(settings,'2000');h.seed=lineInput(settings,'703');
+h.confidence=lineInput(settings,'0.95');h.precision=lineInput(settings,'0.005');
+modes={'direct','mc','dtmc','events'};blocks=cell(1,4);
+for k=1:4
+    blocks{k}=at(uipanel(a,'BorderType','none','BackgroundColor',white,'Visible','off'),3,1);
+end
+g=gridOf(blocks{1},{'1x'},{42,32,32,32});
+caption(g,'المعادلات المباشرة لا تحتاج إلى تكرارات محاكاة.',17);
+caption(g,'انتقل إلى الهدف والقيود واكتب مقياسًا واحدًا على الأقل بدلالة القرارات والثوابت.',14);
+caption(g,'للتقييم الثابت سيستخدم المختبر قيم البدء. للبحث عن حل أمثل أضف متغير قرار واحدًا على الأقل.',14);
+caption(g,'لتضمين عدم اليقين أو الزمن غيّر نوع النموذج في خطوة تعريف المسألة.',14);
+g=gridOf(blocks{2},{'1x'},{'1x',26,26});
+h.random=sheet(g,'المدخلات العشوائية المستقلة في كل تكرار',...
+    {'الرمز','التوزيع','المعامل الأول','المعامل الثاني'},{'','normal','',''},2,{'normal','uniform','exp','weibull'});
+caption(g,'normal  المتوسط والانحراف المعياري     •     uniform  الحد الأدنى والحد الأعلى',13);
+caption(g,'exp  المتوسط فقط واترك الثاني فارغًا     •     weibull  الشكل ثم المقياس',13);
+g=gridOf(blocks{3},{'1x','1x'},{23,30,25,'1x',25});
+caption(g,'رقم الحالة الابتدائية، يبدأ الترقيم من صفر',13);caption(g,'عدد الانتقالات',13);
+h.initial=lineInput(g,'');h.steps=lineInput(g,'');
+area(g,3,[1 2],'مصفوفة الانتقال  P  •  صف في كل سطر. افصل الاحتمالات بمسافة أو بالرمز | عند وجود مسافات داخل التعبير.','matrix');
+at(caption(g,'تُجمع احتمالات كل صف إلى 1. استخدم الرمز state في مقياس الحالة النهائية بعد آخر انتقال.',13),5,[1 2]);
+g=gridOf(blocks{4},{'1x'},{32,'1x','1x',24});
+timing=gridOf(g,{110,'1x',110,'1x'},{'1x'});timing.Padding=[0 0 0 0];
+caption(timing,'مدة القياس',13);h.duration=lineInput(timing,'');
+caption(timing,'زمن الإحماء',13);h.warmup=lineInput(timing,'0');
+h.states=sheet(g,'الحالات  •  الحد الأدنى صفر',{'الرمز','قيمة البداية','الحد الأعلى'},{'','',''});
+h.events=sheet(g,'الأحداث  •  اكتب تحديثات متزامنة مثل  q=q+1  وافصل بينها بالرمز |',...
+    {'الاسم','الساعة','شرط التفعيل','القيمة','الشكل','التحديثات'},{'','rate','','','',''},2,{'rate','fixed','weibull'});
+caption(g,'rate  معدل أسي   •   fixed  تأخير ثابت   •   weibull  مقياس وشكل   •   شرط التفعيل الفارغ يعني التفعيل الدائم.',13);
+%% ٤. تُحسب المقاييس أولًا ثم يُقيّم الهدف والقيود على المتوسطات.
+a=gridOf(pages{4},{'1x'},{25,'1x',25,34,'1x',25});
+caption(a,'اكتب التعبير فقط في عمود المعادلة. استخدم * للضرب و ^ للأس. يمكن إدخال قيمة مرجعية مستقلة لكل مقياس.',13);
+h.metrics=sheet(a,'المقاييس  •  عرّف كل مقياس بدلالة المدخلات والحالة مباشرة',...
+    {'رمز المقياس','المعادلة','مرجع عددي اختياري'},{'','',''});
+caption(a,'الهدف  •  اكتب اسم مقياس أو تعبيرًا بدلالة متوسطات المقاييس والقرارات والثوابت. إذا تركته فارغًا يُستخدم أول مقياس.',13);
+obj=gridOf(a,{154,'1x',152},{'1x'});obj.Padding=[0 0 0 0];
+h.sense=uidropdown(obj,'Items',{'تصغير  min','تعظيم  max'},'ItemsData',{'min','max'},'Value','min');
+h.objective=lineInput(obj,'');
+h.method=uidropdown(obj,'Items',{'بحث تلقائي','حصر كامل','خطي','تطور تفاضلي','هجين'},...
+    'ItemsData',{'auto','enumerate','linear','de','hybrid'},'Value','auto');
+h.constraints=sheet(a,'القيود الاختيارية  •  علاقة واحدة في كل صف',...
+    {'الطرف الأيسر','العلاقة','الطرف الأيمن'},{'','<=',''},2,{'<=','>=','=='});
+caption(a,'القيود هنا على القيم المتوقعة. تتوفر القيود الاحتمالية وإعدادات البحث التفصيلية في المختبر.',13);
+%% ٥. المعاينة تُبنى مجددًا عند كل طلب من المدخلات الحالية.
+a=gridOf(pages{5},{'1x'},{27,'1x',26,76});
+caption(a,'راجع الصياغة وتحقق من اتساق الوحدات. ينفّذ المختبر التقييم أو البحث بعد فتح الدراسة.',14);
+review=uitextarea(a,'Editable','off','FontSize',14,'Value',{'اضغط فحص الصياغة لعرض المعادلات والحدود.'});
+area(a,3,1,'ملاحظات الباحث  •  كيف ستفحص الحل وتفسر حدود النتيجة؟','notes');
+tabs.SelectedTab=pages{1};switchMode([],[]);
+for keyName=fieldnames(h)'
+    field=h.(keyName{1});
+    if strcmp(keyName{1},'kind'),continue;end
+    if isprop(field,'CellEditCallback'),field.CellEditCallback=@invalidate;
+    elseif isprop(field,'ValueChangedFcn'),field.ValueChangedFcn=@invalidate;end
+end
+api=struct('fields',h,'tabs',tabs,'collect',@collect,'preview',@preview,'accept',@accept,...
+    'review',review,'status',status,'transfer',transfer,'switchMode',@switchMode);
+api.pages=pages;w.UserData=api;
+if show,w.Visible='on';end
+
+    function resize(~,~)
+        d=w.Position;canvas.Position=[1 1 max(975,d(3)-2) max(670,d(4)-2)];
+    end
+    function area(parent,r,c,label,key)
+        at(caption(parent,label,13),r,c);
+        h.(key)=at(uitextarea(parent,'Value',{''},'FontSize',14),r+1,c);
+    end
+    function switchMode(source,~)
+        ix=find(strcmp(modes,h.kind.Value),1);
+        for j=1:4,blocks{j}.Visible='off';end
+        blocks{ix}.Visible='on';settings.Visible='on';
+        if ix==1,settings.Visible='off';end
+        modeDescription.Text=h.kind.Items{ix};
+        if ~isempty(source),invalidate();end
+    end
+    function invalidate(varargin)
+        status.Text='تغيّرت المدخلات. اضغط فحص الصياغة لمراجعة الدراسة الحالية.';
+        review.Value={status.Text};
+    end
+    function move(step)
+        j=find(cellfun(@(p)isequal(p,tabs.SelectedTab),pages),1);
+        dest=max(1,min(5,j+step));
+        if dest==5,preview();else,tabs.SelectedTab=pages{dest};end
+    end
+    function m=collect()
+        m=struct('title',strtrim(h.title.Value));
+        require(~isempty(m.title),'أدخل عنوان الدراسة في الخطوة الأولى.');
+        for key={'description','laws','units','assumptions','validation','notes'}
+            m.(key{1})=strjoin(linesOf(h.(key{1})),newline);
+        end
+        m.baseline=struct();m.variables=struct();m.constants=struct();m.metrics=struct();m.references=struct();
+        v=readRows(h.variables,4);
+        for j=1:size(v,1)
+            name=uniqueName(v{j,1},m.variables);
+            lo=number(v{j,2},name);hi=number(v{j,3},name);x=number(v{j,5},name);
+            require(lo<=x && x<=hi,['راجع الحدود وقيمة البدء للمتغير ' name]);
+            require(~strcmp(v{j,4},'int') || all(fix([lo hi x])==[lo hi x]),['أدخل حدودًا وقيمة بدء صحيحة للمتغير ' name]);
+            m.variables.(name)={lo,hi,v{j,4}};m.baseline.(name)=x;
+        end
+        v=readRows(h.constants,[]);
+        for j=1:size(v,1)
+            name=uniqueName(v{j,1},m.constants);m.constants.(name)=number(v{j,2},name);
+        end
+        if ~strcmp(h.kind.Value,'direct')
+            m.runs=number(h.runs.Value,'التكرارات');m.seed=number(h.seed.Value,'البذرة');
+            m.confidence=number(h.confidence.Value,'الثقة');m.precision=number(h.precision.Value,'نصف العرض');
+            require(m.runs>=30 && m.runs<=1e6 && m.runs==fix(m.runs),'أدخل عدد تكرارات صحيحًا من 30 إلى مليون.');
+        end
+        switch h.kind.Value
+            case 'mc'
+                v=readRows(h.random,2);m.random=struct();
+                require(~isempty(v),'أضف مدخلًا عشوائيًا واحدًا على الأقل لمونت كارلو.');
+                for j=1:size(v,1)
+                    name=uniqueName(v{j,1},m.random);
+                    if strcmp(v{j,2},'exp') && isempty(v{j,4}),v{j,4}='0';end
+                    m.random.(name)={v{j,2},number(v{j,3},name),number(v{j,4},name)};
+                end
+            case 'dtmc'
+                m.initial=number(h.initial.Value,'الحالة الابتدائية');m.steps=number(h.steps.Value,'عدد الانتقالات');
+                m.matrix=transitionRows(linesOf(h.matrix));
+            case 'events'
+                m.duration=number(h.duration.Value,'مدة القياس');m.warmup=number(h.warmup.Value,'زمن الإحماء');
+                v=readRows(h.states,[]);m.states=struct();
+                require(~isempty(v),'أدخل حالة واحدة على الأقل.');
+                for j=1:size(v,1)
+                    name=uniqueName(v{j,1},m.states);
+                    m.states.(name)=[number(v{j,2},name) number(v{j,3},name)];
+                end
+                m.events=buildEvents(readRows(h.events,2),m.states);
+        end
+        v=readRows(h.metrics,[]);
+        require(~isempty(v),'أدخل رمز مقياس ومعادلته في الخطوة الرابعة.');
+        for j=1:size(v,1)
+            name=uniqueName(v{j,1},m.metrics);
+            require(~isempty(v{j,2}),['اكتب معادلة المقياس ' name]);
+            m.metrics.(name)=v{j,2};
+            if ~isempty(v{j,3}),m.references.(name)=number(v{j,3},name);end
+        end
+        m.objective=strtrim(h.objective.Value);m.sense=h.sense.Value;
+        m.search=struct('method',h.method.Value);
+        v=readRows(h.constraints,2);m.constraints=cell(1,size(v,1));
+        for j=1:size(v,1)
+            require(~isempty(v{j,1})&&~isempty(v{j,3}),'أكمل طرفي كل قيد.');
+            m.constraints{j}=[v{j,1} ' ' v{j,2} ' ' v{j,3}];
+        end
+        m=edl.model(m);
+        if strcmp(h.kind.Value,'dtmc') || strcmp(h.kind.Value,'direct'),edl.exact(m,m.baseline);end
+    end
+    function m=preview(varargin)
+        m=[];
+        try
+            m=collect();review.Value=edl.formulation(m);tabs.SelectedTab=pages{5};
+            status.Text='اجتازت الصياغة الفحص البنيوي. راجع المعادلات ثم افتح الدراسة لاختبار الأداء والقيود.';
+        catch ex,problem(ex);end
+    end
+    function m=accept(varargin)
+        m=[];
+        try
+            m=collect();onAccept(m);delete(w);
+        catch ex,problem(ex);end
+    end
+    function problem(ex)
+        status.Text=ex.message;review.Value={ex.message};
+        if show,uialert(w,ex.message,'راجع مدخلات المسألة');else,rethrow(ex);end
+    end
+    function openLab(m)
+        [~,u]=edl.app(show);u.load(m);
+    end
+    function t=sheet(parent,txt,headers,blank,choice,items)
+        pane=gridOf(parent,{'1x',94,104},{30,'1x'});pane.Padding=[0 0 0 0];
+        caption(pane,txt,13);
+        formats=repmat({'char'},1,numel(headers));
+        if nargin>4,formats{choice}=items;end
+        widths=num2cell(repmat(floor(820/numel(headers)),1,numel(headers)));
+        if numel(headers)==6,widths={122,100,160,130,85,223};
+        elseif numel(headers)==3&&nargin>4,widths={360,100,360};
+        elseif numel(headers)==3&&strcmp(headers{2},'المعادلة'),widths={165,475,180};end
+        t=at(uitable(pane,'Data',blank,'ColumnName',headers,'ColumnEditable',true(1,numel(headers)),...
+            'ColumnFormat',formats,'ColumnWidth',widths),2,[1 3]);
+        at(action(pane,'إضافة صف',@(~,~)changeRows(t,blank,true),teal),1,2);
+        at(action(pane,'حذف الأخير',@(~,~)changeRows(t,blank,false),ink),1,3);
+    end
+    function changeRows(t,blank,add)
+        v=t.Data;
+        if add,t.Data=[v;blank];
+        elseif size(v,1)<=1,t.Data=blank;
+        else,t.Data=v(1:end-1,:);end
+        invalidate();
+    end
+    function t=caption(parent,txt,sz)
+        t=uilabel(parent,'Text',txt,'FontColor',ink,'FontSize',sz,'FontWeight','bold',...
+            'Interpreter','none','HorizontalAlignment','right');
+    end
+end
+
+function g=gridOf(p,c,r)
+g=uigridlayout(p,[numel(r) numel(c)],'ColumnWidth',c,'RowHeight',r,'BackgroundColor',[1 1 1],...
+    'Padding',[12 9 12 9],'ColumnSpacing',9,'RowSpacing',6);
+end
+function h=action(p,t,cb,color)
+h=uibutton(p,'Text',t,'ButtonPushedFcn',cb,'BackgroundColor',color,'FontColor',[1 1 1],...
+    'FontSize',13,'FontWeight','bold');
+end
+function h=lineInput(p,val)
+h=uieditfield(p,'text','Value',val,'FontSize',14);
+end
+function h=at(h,row,col)
+h.Layout.Row=row;h.Layout.Column=col;
+end
+function lines=linesOf(h)
+lines=h.Value;
+if ischar(lines),lines=regexp(lines,'\r\n|\r|\n','split');elseif isstring(lines),lines=cellstr(lines);end
+lines=lines(:);
+end
+function v=readRows(t,skip)
+v=t.Data;
+for i=1:numel(v)
+    if isempty(v{i}),v{i}='';
+    elseif isnumeric(v{i}),v{i}=num2str(v{i},17);
+    else,v{i}=strtrim(char(v{i}));end
+end
+cols=1:size(v,2);cols(skip)=[];
+v(all(cellfun(@isempty,v(:,cols)),2),:)=[];
+end
+function s=uniqueName(s,obj)
+require(isvarname(s)&&~isempty(regexp(s,'^[A-Za-z][A-Za-z0-9_]*$','once')),...
+    ['رمز ناقص أو غير صالح. استخدم حروفًا إنجليزية وابدأ بحرف. ' s]);
+require(~isfield(obj,s),['رمز مكرر في الجدول ' s]);
+end
+function x=number(txt,name)
+x=str2double(txt);
+require(isscalar(x)&&isreal(x)&&isfinite(x),['أدخل رقمًا حقيقيًا محدودًا في حقل ' name]);
+end
+function require(ok,msg)
+if ~ok,error('EDL:Study','%s',msg);end
+end
+function p=transitionRows(lines)
+lines=strtrim(lines);lines=lines(~cellfun(@isempty,lines));n=numel(lines);
+require(n>=1&&n<=256,'أدخل مصفوفة انتقال من حالة واحدة إلى 256 حالة.');
+p=cell(n,n);
+for i=1:n
+    s=lines{i};
+    if any(s=='|'),row=strtrim(regexp(s,'\|','split'));else,row=regexp(s,'\s+','split');end
+    require(numel(row)==n && all(~cellfun(@isempty,row)),'يجب أن يساوي عدد الاحتمالات في كل صف عدد الحالات.');
+    p(i,:)=row;
+end
+x=cellfun(@str2double,p);
+if isreal(x)&&all(isfinite(x(:))),p=x;end
+end
+function events=buildEvents(rows,states)
+require(~isempty(rows),'أدخل حدثًا واحدًا على الأقل.');
+events=struct('name',{},'clock',{},'enabled',{},'value',{},'shape',{},'set',{});
+for i=1:size(rows,1)
+    v=rows(i,:);shape=1;
+    require(~isempty(v{1})&&~isempty(v{4}),'أدخل اسم الحدث وقيمة الساعة.');
+    if isempty(v{3}),v{3}='1';end
+    if strcmp(v{2},'weibull'),shape=number(v{5},v{1});
+    else,require(isempty(v{5}),'معامل الشكل خاص بساعة weibull.');end
+    updates=struct();parts=regexp(v{6},'\|','split');
+    for j=1:numel(parts)
+        p=regexp(strtrim(parts{j}),'^([A-Za-z][A-Za-z0-9_]*)\s*=\s*(.+)$','tokens','once');
+        require(~isempty(p)&&isfield(states,p{1})&&~isfield(updates,p{1}),...
+            ['استخدم تحديثًا واحدًا لكل حالة معرّفة، مثل q=q+1 في الحدث ' v{1}]);
+        updates.(p{1})=p{2};
+    end
+    events(i)=struct('name',v{1},'clock',v{2},'enabled',v{3},'value',v{4},'shape',shape,'set',updates);
+end
+end
+%%@EDL:+edl/courseTests.m
+function courseTests()
+%% Independent synthetic data exercise all paths and the transfer callback.
+received=[];[w,u]=edl.courseStudy(@receive,false);
+guard=onCleanup(@()closeIfOpen(w)); %#ok<NASGU>
+f=u.fields;reject(u.collect);
+f.title.Value='اختبار مسألة من الصفر';f.variables.Data={'x','0','7','int','2'};
+f.constants.Data={'a','3';'b','2'};f.metrics.Data={'gain','a*x+b','8'};
+f.sense.Value='max';f.constraints.Data={'x','<=','5'};
+m=u.preview();assert(strcmp(m.objective,'gain')&&m.references.gain==8&&~isempty(u.review.Value));
+r=edl.solve(m,'optimize');assert(r.feasible&&r.result.x.x==5&&r.result.objective==17);
+f.constants.Data={'a','3';'a','4'};reject(u.collect);
+f.constants.Data={'',''};f.variables.Data={'','','','real',''};
+f.constraints.Data={'','<=',''};f.kind.Value='mc';u.switchMode([],[]);
+f.random.Data={'u','uniform','2','3';'v','exp','1',''};f.runs.Value='40';
+f.metrics.Data={'total','u+v',''};m=u.collect();r=edl.solve(m,'evaluate');
+assert(m.runs==40&&isempty(fieldnames(m.variables))&&r.result.objective>=2);
+f.kind.Value='dtmc';u.switchMode([],[]);f.constants.Data={'p','0.25'};
+f.steps.Value='2';f.initial.Value='0';f.matrix.Value={'1-p p';'0 1'};
+f.metrics.Data={'active','state==1',''};m=u.collect();r=edl.solve(m,'evaluate');
+assert(isempty(fieldnames(m.random))&&abs(r.result.objective-7/16)<1e-12);
+f.matrix.Value={'1 p';'0 1'};reject(u.collect);
+f.kind.Value='events';u.switchMode([],[]);f.duration.Value='4';
+f.states.Data={'q','0','1'};f.events.Data={'arrival','fixed','q==0','1','','q=q+1'};
+f.metrics.Data={'active','q',''};m=u.collect();r=edl.solve(m,'evaluate');
+assert(isempty(m.matrix)&&isempty(fieldnames(m.random))&&r.result.objective==.75);
+f.events.Data={'arrival','rate','q==0','p','','q=q+1'};u.accept();
+assert(strcmp(received.events.clock,'rate')&&isequal(received.states.q,[0 1]));
+fprintf('PASS: blank course form, validation, optimization, Monte Carlo, DTMC, events and transfer.\n');
+    function receive(model)
+        received=model;
+    end
+end
+
+function reject(fn)
+failed=false;
+try,fn();catch,failed=true;end
+assert(failed,'Invalid study accepted.');
+end
+
+function closeIfOpen(w)
+if isgraphics(w),delete(w);end
 end
 %%@EDL:+edl/encode.m
 function [s,m]=encode(m)
@@ -857,42 +1516,74 @@ m.baseline.k=2;bad=edl.solve(m,'evaluate');
 [~,p]=edl.interpret(edl.solve(m,'compare'));assert(contains(p,'المرجعي'));
 [~,p]=edl.interpret(edl.sweep(m,'repair',[2 2.1]));assert(contains(p,'1 من 2'));
 [~,p]=edl.interpret(edl.noise(14,30,703,20));assert(contains(p,'التحقق'));
-[answer,model]=edl.freeExplain(prompt,@fixture);
-assert(strcmp(answer,'تفسير تجريبي')&&strcmp(model,'sample/model:free'));
-codes=[401 402 403 404 429 500 503 0 -1 -2 -3 -4 -5 -6 -7];
-expected={'Denied','FreeOnly','Denied','FreeOnly','Limit','Provider','FreeOnly',...
-    'Network','Reply','Reply','Reply','Cost','Limit','Reply','Key'};
-for j=1:numel(codes)
-    code=codes(j);
-    failed=false;
-    try
-        edl.freeExplain(prompt,@badFixture);
-    catch ex
-        failed=strcmp(ex.identifier,['EDL:' expected{j}])&&~contains(ex.message,'PRIVATE_MARKER');
-    end
-    assert(failed,'An invalid provider response was accepted.');
+%% Simulate complete, empty, truncated, unavailable and rejected replies.
+sequence=200;seen={};steps={};cancelAt=0;
+[answer,model,n]=edl.freeExplain(prompt,@fixture,@progress);
+assert(n==1&&strcmp(answer,'تفسير تجريبي')&&strcmp(model,seen{1})&&numel(seen)==1);
+for bad=[-1 -2 -3 -8 -9 -10 -12 404 408 500 502 503 504 0]
+    seen={};steps={};sequence=[bad 200];
+    [answer,model,n]=edl.freeExplain(prompt,@fixture,@progress);
+    assert(n==2&&numel(unique(seen))==2&&strcmp(model,seen{2})&&strcmp(answer,'تفسير تجريبي'));
+    assert(numel(steps)==numel(seen));
 end
-fprintf('PASS: offline interpretations, private text exclusion, free-only routing and simulated responses.\n');
+seen={};steps={};sequence=[-3 -2 200];
+[answer,model,n]=edl.freeExplain(prompt,@fixture,@progress);
+assert(n==3&&numel(unique(seen))==3&&strcmp(model,seen{3})&&strcmp(answer,'تفسير تجريبي'));
+%% No retries on account errors, unsafe replies, content filters or nonzero cost.
+codes=[401 402 403 429 400 -4 -5 -6 -7 -11];
+expected={'Denied','FreeOnly','Denied','Limit','Provider','Cost','Limit','Unsafe','Key','Filtered'};
+for j=1:numel(codes)
+    sequence=[codes(j) 200];checkFailure(expected{j},1);
+end
+sequence=[-3 -1 -2];checkFailure('Reply',3);
+sequence=[-2 429 200];checkFailure('Limit',2);
+sequence=[-2 200];cancelAt=2;checkFailure('Cancelled',1);
+fprintf('PASS: distinct free models, incomplete replies, stop conditions and private text exclusion.\n');
+    function checkFailure(tag,count)
+        seen={};steps={};failed=false;
+        try
+            edl.freeExplain(prompt,@fixture,@progress);
+        catch ex
+            failed=strcmp(ex.identifier,['EDL:' tag])&&~contains(ex.message,'PRIVATE_MARKER');
+        end
+        assert(failed&&numel(seen)==count,'Unexpected retry count or unsafe response for %s.',tag);
+    end
+    function active=progress(index,total,id,reason)
+        assert(total==3&&index==numel(steps)+1&&isempty(reason)==(index==1));
+        steps{end+1}=id;active=index~=cancelAt;
+    end
     function [status,reply]=fixture(url,body)
         assert(strcmp(url,'https://openrouter.ai/api/v1/chat/completions'));
-        assert(strcmp(body.model,'openrouter/free')&&~isfield(body,'models'));
+        if isempty(seen)
+            assert(strcmp(body.model,'openrouter/free')&&~isfield(body,'models'));
+            id='google/gemma-4-31b-it:free';
+            if sequence(1)>=400||ismember(sequence(1),[-10 0]),id='openrouter/free';end
+        else
+            assert(~isfield(body,'model')&&all(endsWith(body.models,':free')));
+            assert(~any(ismember(body.models,seen))&&strcmp(body.models{1},steps{end}));
+            id=body.models{end};
+        end
         assert(isequal(body.provider.max_price,struct('prompt',0,'completion',0,'request',0)));
         assert(numel(body.messages)==1&&strcmp(body.messages{1}.content,prompt));
         assert(~contains(jsonencode(body),'PRIVATE_MARKER'));
-        status=200;reply.model='sample/model:free';reply.usage.cost=0;
+        seen{end+1}=id;code=sequence(numel(seen));
+        status=200;reply.model=id;reply.usage.cost=0;
         reply.choices.message.content='تفسير تجريبي';reply.choices.finish_reason='stop';
-    end
-    function [status,reply]=badFixture(url,body)
-        [status,reply]=fixture(url,body);
         switch code
+            case 200,return
             case 0,error('PRIVATE_MARKER');
             case -1,reply.choices=[];
             case -2,reply.choices.message.content=' ';
-            case -3,reply.choices.finish_reason='length';
+            case -3,reply.choices.finish_reason='length';reply.choices.message.content='PRIVATE_MARKER';
             case -4,reply.usage.cost=1;
             case -5,reply.error.code=429;
             case -6,reply.choices.message.content='Bearer PRIVATE_MARKER';
             case -7,error('EDL:Key','PRIVATE_MARKER');
+            case -8,reply.choices=rmfield(reply.choices,'finish_reason');
+            case -9,reply.choices.message.content=[];
+            case -10,reply=[];
+            case -11,reply.choices.finish_reason='content_filter';
+            case -12,status=429;reply.error.code=429;reply.error.metadata.raw='temporarily rate-limited upstream';
             otherwise,status=code;reply=struct('error','PRIVATE_MARKER');
         end
     end
@@ -916,8 +1607,8 @@ g=panel(local,{30,'1x'});
 heading(g,'قراءة مباشرة للحسابات  •  تعمل بلا مفتاح أو اتصال خارجي',teal,15);
 brief=readout(g,summary);
 g=panel(ai,{26,28,95,36,23,'1x'});
-heading(g,'نماذج مجانية فقط  •  openrouter/free  •  يخضع التوفر وحدود الاستخدام للمزوّد',teal,14);
-heading(g,'سيُرسل النص أدناه إلى OpenRouter ومزوّد النموذج عند الضغط على إرسال. راجعه قبل المشاركة.',ink,13);
+heading(g,'نماذج مجانية فقط  •  حتى 3 محاولات تلقائية بنماذج مختلفة عند تعذّر الحصول على رد كامل',teal,14);
+heading(g,'عند الإرسال، يتلقى OpenRouter ومزوّدو النماذج المستخدمة الملخص نفسه. راجع الأرقام قبل مشاركتها.',ink,13);
 preview=readout(g,splitLines(prompt));
 tools=uigridlayout(g,[1 3],'ColumnWidth',{'1x',190,190},'Padding',[0 0 0 0]);
 keyStatus=heading(tools,'المفتاح خاص بكل مستخدم.',muted,12);
@@ -972,14 +1663,11 @@ if show,w.Visible='on';end
             if isvalid(w),keyStatus.Text='تعذر الوصول إلى خزنة MATLAB.';end
             return
         end
-        source.Text='بانتظار نموذج مجاني من OpenRouter…';
-        response.Value={'قد يستغرق الرد أكثر من دقيقة. انتظر اكتمال الطلب قبل استخدام الواجهة.'};drawnow;
-        if ~isvalid(w),return;end
         try
-            [result,model]=edl.freeExplain(prompt);
+            [result,model,attempt]=edl.freeExplain(prompt,[],@showAttempt);
             if ~isvalid(w),return;end
             response.Value=splitLines(result);
-            source.Text=['OpenRouter  •  ' model '  •  راجع الأرقام في التقرير.'];
+            source.Text=sprintf('OpenRouter  •  %s  •  المحاولة %d  •  راجع الأرقام في التقرير.',model,attempt);
         catch ex
             if ~isvalid(w),return;end
             source.Text='تعذر إكمال التفسير الخارجي. الشرح المحلي متاح.';
@@ -987,6 +1675,21 @@ if show,w.Visible='on';end
             if startsWith(ex.identifier,'EDL:'),msg=ex.message;end
             response.Value={msg};
         end
+    end
+    function active=showAttempt(n,total,model,reason)
+        active=isvalid(w);
+        if ~active,return;end
+        if n>1,model='نموذج مجاني بديل';end
+        source.Text=sprintf('OpenRouter  •  %s  •  المحاولة %d من %d',model,n,total);
+        if n==1
+            msg='بانتظار التفسير. قد يستغرق الرد أكثر من دقيقة.';
+        elseif strcmp(reason,'EDL:Reply')
+            msg='الرد السابق فارغ أو غير مكتمل. نعيد الطلب تلقائيًا بنموذج مجاني آخر.';
+        else
+            msg='تعذّر إكمال الطلب السابق. نجرّب نموذجًا مجانيًا آخر تلقائيًا.';
+        end
+        response.Value={msg};drawnow;
+        active=isvalid(w);
     end
     function enableControls()
         if isvalid(w),send.Enable='on';editKey.Enable='on';end
@@ -1352,17 +2055,65 @@ function t=asText(s)
 if isnumeric(s),t=num2str(s,16);else,t=char(s);end
 end
 %%@EDL:+edl/freeExplain.m
-function [answer,model]=freeExplain(prompt,transport)
-%% One user-initiated request. Tests inject a transport without access to credentials.
+function [answer,model,attempt]=freeExplain(prompt,transport,progress)
+%% At most three requests per click, with one preview and no paid routes.
 assert(ischar(prompt)&&isrow(prompt)&&~isempty(strtrim(prompt))&&numel(prompt)<=6000,...
     'EDL:Prompt','ملخص النتيجة فارغ أو طويل جدًا.');
-if nargin<2,transport=@request;end
+if nargin<2||isempty(transport),transport=@request;end
+if nargin<3,progress=[];end
 endpoint='https://openrouter.ai/api/v1/chat/completions';
-body.model='openrouter/free';
+%% Start with the free router. Explicit fallback groups are disjoint, even on a timeout.
+routes={{'openrouter/free'},...
+    {'nvidia/nemotron-3.5-lightning:free','google/gemma-4-31b-it:free','particle-ai/particle-1:free'},...
+    {'nvidia/nemotron-3-ultra-550b-a55b:free','google/gemma-4-26b-a4b-it:free','z-ai/glm-5.3:free'}};
+seen={};
 body.provider.max_price=struct('prompt',0,'completion',0,'request',0);
 body.messages={struct('role','user','content',prompt)};
 body.stream=false;
-body.max_tokens=1600;
+body.max_tokens=3200;
+reason='';
+for attempt=1:numel(routes)
+    candidates=routes{attempt};
+    candidates=candidates(~ismember(regexprep(candidates,':free$',''),seen));
+    assert(~isempty(candidates)&&all(endsWith(candidates,':free')|strcmp(candidates,'openrouter/free')),...
+        'EDL:FreeOnly','لا توجد نماذج مجانية متاحة.');
+    payload=body;
+    if numel(candidates)==1
+        payload.model=candidates{1};
+    else
+        %% OpenRouter can select another listed endpoint if a provider is busy.
+        payload.models=candidates;
+    end
+    if ~isempty(progress)&&~progress(attempt,numel(routes),candidates{1},reason)
+        error('EDL:Cancelled','أُغلقت نافذة التفسير.');
+    end
+    try
+        [status,data]=sendOnce(transport,endpoint,payload);
+        model=candidates{1};
+        if isstruct(data)&&isscalar(data)&&isfield(data,'model')&&ischar(data.model)&&...
+                isrow(data.model)&&~isempty(regexp(data.model,'^[a-zA-Z0-9_./:+-]{1,150}$','once'))
+            model=data.model;
+        elseif numel(candidates)>1
+            model='OpenRouter (free)';
+        end
+        actual=regexprep(model,':free$','');
+        duplicate=any(strcmp(seen,actual));
+        seen=[seen regexprep(candidates,':free$','') {actual}];
+        answer=validateReply(status,data,model);
+        if duplicate,incomplete();end
+        return
+    catch problem
+        %% User, account, cost and policy errors must never trigger another request.
+        retryable={'EDL:Reply','EDL:Network','EDL:Unavailable','EDL:Temporary'};
+        if attempt==numel(routes)||~any(strcmp(problem.identifier,retryable))
+            rethrow(problem);
+        end
+        reason=problem.identifier;
+    end
+end
+end
+
+function [status,data]=sendOnce(transport,endpoint,body)
 %% Never display raw network exceptions, request headers or provider error bodies.
 try
     [status,data]=transport(endpoint,body);
@@ -1379,46 +2130,63 @@ if status==200 && isstruct(data) && isscalar(data) && isfield(data,'error')
         status=data.error.code;
     end
 end
+end
+
+function answer=validateReply(status,data,model)
 switch status
     case 200
         %% Validate the answer before displaying any provider content.
     case {401,403}
         error('EDL:Denied','رفضت الخدمة الطلب. راجع المفتاح وصلاحياته وإعدادات الخصوصية.');
     case 429
+        %% Only a provider-specific, explicitly temporary limit is eligible for failover.
+        if isstruct(data)&&isscalar(data)&&isfield(data,'error')&&isstruct(data.error)&&...
+                isscalar(data.error)&&isfield(data.error,'metadata')&&...
+                isstruct(data.error.metadata)&&isscalar(data.error.metadata)&&...
+                isfield(data.error.metadata,'raw')&&ischar(data.error.metadata.raw)&&...
+                isrow(data.error.metadata.raw)&&contains(lower(data.error.metadata.raw),'temporarily rate-limited upstream')
+            error('EDL:Unavailable','المزوّد مشغول مؤقتًا. الشرح المحلي متاح.');
+        end
         error('EDL:Limit','بلغت حد الطلبات المجانية. جرّب لاحقًا أو اقرأ الشرح المحلي.');
-    case {402,404,503}
-        error('EDL:FreeOnly','لا يتوفر مسار مجاني للطلب حاليًا. لم يُطلب نموذج مدفوع.');
+    case 402
+        error('EDL:FreeOnly','تعذر تنفيذ الطلب المجاني. لم يُطلب نموذج مدفوع.');
+    case {404,503}
+        error('EDL:Unavailable','النموذج المجاني غير متاح الآن. الشرح المحلي متاح.');
+    case {408,500,502,504}
+        error('EDL:Temporary','تأخر المزوّد أو تعذّر إكمال الطلب. الشرح المحلي متاح.');
     otherwise
         error('EDL:Provider','لم تكتمل الاستجابة. يبقى الشرح المحلي متاحًا.');
 end
-try
-    if isfield(data,'usage')&&isstruct(data.usage)&&isfield(data.usage,'cost')
-        cost=data.usage.cost;
-        if ~isempty(cost)&&~(isnumeric(cost)&&isscalar(cost)&&cost==0)
-            error('EDL:Cost','Unexpected reported cost.');
-        end
-    end
-    c=data.choices;
-    if iscell(c),c=c{1};else,c=c(1);end
-    if isfield(c,'finish_reason')&&~strcmp(c.finish_reason,'stop')
-        error('EDL:Incomplete','Incomplete response.');
-    end
-    raw=c.message.content;
-    if isstring(raw)&&isscalar(raw),raw=char(raw);end
-    assert(ischar(raw)&&isrow(raw)&&~isempty(strtrim(raw))&&numel(raw)<=16000);
-    answer=strtrim(raw);
-    model=body.model;
-    if isfield(data,'model')&&ischar(data.model)&&isrow(data.model)&&...
-            ~isempty(regexp(data.model,'^[a-zA-Z0-9_./:+-]{1,150}$','once'))
-        model=data.model;
-    end
-    assert(isempty(regexpi([answer ' ' model],'sk-or-|Bearer\s','once')));
-catch issue
-    if strcmp(issue.identifier,'EDL:Cost')
+if ~isstruct(data)||~isscalar(data),incomplete();end
+if isfield(data,'usage')&&isstruct(data.usage)&&isfield(data.usage,'cost')
+    if ~isscalar(data.usage),error('EDL:Cost','تعذر التحقق من التكلفة.');end
+    cost=data.usage.cost;
+    if ~isempty(cost)&&~(isnumeric(cost)&&isscalar(cost)&&cost==0)
         error('EDL:Cost','أبلغ المزوّد عن تكلفة غير متوقعة. راجع سجل الاستخدام قبل تكرار الطلب.');
     end
-    error('EDL:Reply','وصل رد فارغ أو غير مكتمل. راجع الشرح المحلي أو أعد المحاولة.');
 end
+if ~isfield(data,'choices')||isempty(data.choices),incomplete();end
+c=data.choices;
+if iscell(c),c=c{1};else,c=c(1);end
+if ~isstruct(c)||~isscalar(c)||~isfield(c,'finish_reason'),incomplete();end
+if isequal(c.finish_reason,'content_filter')||isequal(c.finish_reason,'refusal')
+    error('EDL:Filtered','لم يسمح المزوّد بعرض الرد. الشرح المحلي متاح.');
+end
+if ~isequal(c.finish_reason,'stop')||~isfield(c,'message')||...
+        ~isstruct(c.message)||~isscalar(c.message)||~isfield(c.message,'content')
+    incomplete();
+end
+raw=c.message.content;
+if isstring(raw)&&isscalar(raw)&&~ismissing(raw),raw=char(raw);end
+if ~ischar(raw)||~isrow(raw)||isempty(strtrim(raw))||numel(raw)>16000,incomplete();end
+answer=strtrim(raw);
+if ~isempty(regexpi([answer ' ' model],'sk-or-|Bearer\s','once'))
+    error('EDL:Unsafe','تعذّر عرض الرد بأمان. الشرح المحلي متاح.');
+end
+end
+
+function incomplete()
+error('EDL:Reply','تعذّر الحصول على رد كامل من النماذج المجانية. الشرح المحلي متاح.');
 end
 
 function [code,data]=request(endpoint,body)
@@ -1447,11 +2215,111 @@ req=RequestMessage('POST',headers,payload);
 options=HTTPOptions('MaxRedirects',0,'ConnectTimeout',12,'ResponseTimeout',65);
 reply=req.send(matlab.net.URI(endpoint),options);
 code=double(reply.StatusCode);data=[];
-if code==200
-    data=reply.Body.Data;
-    if isa(data,'uint8'),data=native2unicode(data(:)','UTF-8');end
-    if ischar(data)||isstring(data),data=jsondecode(data);end
+if any(code==[200 429])
+    try
+        data=reply.Body.Data;
+        if isa(data,'uint8'),data=native2unicode(data(:)','UTF-8');end
+        if ischar(data)||isstring(data),data=jsondecode(data);end
+    catch
+        data=[];
+    end
 end
+end
+%%@EDL:+edl/gallery.m
+function g=gallery(parent,names,open,begin,importStudy,resume)
+%% Course landing page. No study is preloaded or run.
+night=[9 24 33]/255;paper=[17 41 52]/255;card=[23 55 69]/255;
+mint=[165 240 222]/255;soft=[187 208 217]/255;white=[1 1 1];
+pane=uipanel(parent,'BorderType','none','Units','normalized','Position',[0 0 1 1],'BackgroundColor',night);
+outer=grid(pane,{'1x'},{40,120,32,'1x',24},night,[24 13 24 12]);
+bar=grid(outer,{125,105,120,'1x',230},{'1x'},night,[0 0 0 0]);
+cmd(bar,'استيراد نموذج',importStudy,card,white,13);
+again=cmd(bar,'متابعة',resume,card,mint,13);again.Enable='off';
+cmd(bar,'دليل المراحل',@guide,card,white,13);
+txt(bar,'EE703    /    ENGINEERING DECISION LAB',13,soft,'center');
+txt(bar,'مختبر القرار الهندسي',21,white,'right');
+hero=grid(outer,{200,'1x'},{22,36,22},paper,[22 10 24 10]);
+create=cmd(hero,'إنشاء جديد',@newScreen,mint,night,18);
+create.Layout.Row=[1 3];create.Layout.Column=1;
+place(txt(hero,'النمذجة والمحاكاة والأمثلية',14,mint,'right'),1,2);
+headline=place(txt(hero,'من النموذج إلى القرار',26,white,'right'),2,2);
+sub=place(txt(hero,'ابدأ بمسألتك أو افتح أحد النماذج أدناه لتعدّل بياناته وتختبر قرارك.',14,soft,'right'),3,2);
+strip=grid(outer,{180,'1x'},{'1x'},night,[0 0 0 0]);
+count=txt(strip,sprintf('%02d    /    MODELS',numel(names)),13,mint,'left');
+section=txt(strip,'استكشف النماذج الجاهزة',18,white,'right');
+deck=grid(outer,{'1x'},{'1x'},night,[0 0 0 0]);
+cards=layer(deck,night);
+tiles=grid(cards,{'1x','1x','1x'},repmat({'1x'},1,ceil(numel(names)/3)),night,[0 0 0 0]);
+buttons=cell(size(names));
+for k=1:numel(names)
+    title=regexprep(names{k},'^\s*\d+\s+','');
+    title=strrep(title,'مقارنة الشحن السلكي · ','الشحن السلكي  ·  ');
+    block=grid(tiles,{'1x',38},{'1x'},paper,[4 4 9 4]);
+    place(block,ceil(k/3),3-mod(k-1,3));
+    buttons{k}=cmd(block,title,@(~,~)open(k),card,white,13);
+    buttons{k}.Tooltip=names{k};
+    cmd(block,sprintf('%02d',k),@(~,~)open(k),paper,mint,14);
+end
+paths=layer(deck,night);paths.Visible='off';deck.RowHeight={'1x'};deck.ColumnWidth={'1x'};
+options=grid(paths,{'1x','1x'},{'1x'},night,[0 16 0 16]);
+general=choice('02   /   MODELING','دراسة هندسية عامة',...
+    {'عرّف متغيرات القرار والثوابت ومقاييس الأداء.',...
+     'اختر معادلات مباشرة أو محاكاة أو حالات وانتقالات.',...
+     'راجع الصياغة ثم افتح الدراسة للتجارب والتحليل.'},'إنشاء دراسة عامة','course');
+linear=choice('01   /   LINEAR PROGRAMMING','برمجة خطية بمتغيّرين',...
+    {'أدخل أوقاتًا أو كميات مستمرة وحدود الموارد.',...
+     'حدّد الهدف والقيود واحسب النقاط الركنية وقيمها.',...
+     'اختبر خطة مقترحة ثم غيّر حدود الموارد وقارن.'},'إنشاء مسألة خطية','linear');
+txt(outer,'جامعة الملك عبدالعزيز     •     الهندسة الكهربائية وهندسة الحاسبات     •     EE703',12,soft,'center');
+g=struct('panel',pane,'resume',again,'new',create,'linear',linear,'general',general,...
+    'cards',{buttons},'start',@newScreen,'home',@homeScreen,'choices',paths);
+    function c=choice(code,name,steps,action,kind)
+        p=grid(options,{'1x'},{26,43,'1x','1x','1x',48},paper,[20 20 20 20]);
+        txt(p,code,13,mint,'right');txt(p,name,21,white,'right');
+        for n=1:3
+            item=txt(p,steps{n},15,soft,'right');item.WordWrap='on';
+        end
+        c=cmd(p,action,@(~,~)begin(kind),mint,night,16);
+    end
+    function newScreen(varargin)
+        cards.Visible='off';paths.Visible='on';create.Text='العودة للنماذج';create.ButtonPushedFcn=@homeScreen;
+        headline.Text='ما نوع المسألة التي تريد حلها؟';
+        sub.Text='اختر المسار المناسب. ستبدأ ببياناتك وتنتقل بين الخطوات حتى مراجعة النتيجة.';
+        section.Text='اختر مسار الدراسة';count.Text='02    /    PATHS';
+    end
+    function homeScreen(varargin)
+        paths.Visible='off';cards.Visible='on';create.Text='إنشاء جديد';create.ButtonPushedFcn=@newScreen;
+        headline.Text='من النموذج إلى القرار';
+        sub.Text='ابدأ بمسألتك أو افتح أحد النماذج أدناه لتعدّل بياناته وتختبر قرارك.';
+        section.Text='استكشف النماذج الجاهزة';count.Text=sprintf('%02d    /    MODELS',numel(names));
+    end
+    function guide(~,~)
+        uialert(ancestor(pane,'figure'),strjoin({'١   عرّف القرار والمتغيرات والوحدات والحدود.',...
+            '٢   اكتب العلاقة الرياضية واختر إن كانت المحاكاة ضرورية.',...
+            '٣   اختبر حالة يمكن التحقق منها يدويًا.',...
+            '٤   قارن البدائل مع تثبيت بقية الفرضيات.',...
+            '٥   راجع المقاييس والرسوم ودرجة عدم اليقين.',...
+            '٦   حدّد هدفك والقيود وابحث عن قرار مستوفٍ.',...
+            '٧   افحص النتيجة وغيّر أحد الحدود للتحقق من حساسيتها.'},newline),...
+            'دليل مراحل المقرر','Icon','info');
+    end
+end
+function h=layer(parent,bg)
+h=uipanel(parent,'BorderType','none','BackgroundColor',bg);
+h.Layout.Row=1;h.Layout.Column=1;
+end
+function p=grid(parent,cols,rows,bg,pad)
+p=uigridlayout(parent,[numel(rows) numel(cols)],'ColumnWidth',cols,'RowHeight',rows,...
+    'Padding',pad,'ColumnSpacing',10,'RowSpacing',8,'BackgroundColor',bg);
+end
+function h=place(h,row,col)
+h.Layout.Row=row;h.Layout.Column=col;
+end
+function h=txt(p,t,sz,c,align)
+h=uilabel(p,'Text',t,'FontSize',sz,'FontWeight','bold','FontColor',c,'Interpreter','none','HorizontalAlignment',align);
+end
+function h=cmd(p,t,cb,bg,fg,sz)
+h=uibutton(p,'Text',t,'ButtonPushedFcn',cb,'BackgroundColor',bg,'FontColor',fg,'FontSize',sz,'FontWeight','bold');
 end
 %%@EDL:+edl/interpret.m
 function [lines,prompt]=interpret(o)
@@ -1489,6 +2357,24 @@ switch o.action
                 r.x.k,m.constants.D,m.constants.life,m.constants.repair);
         end
         lines{end+1}=['مؤشرات القرار  ' values(r.metrics)];
+        if isfield(o,'corners')
+            %% Only numerical, verified results are sent. Never include labels or the user's question.
+            shape=o.corners;
+            lines{end+1}=sprintf('عدد الرؤوس المستوفية للقيود الأصلية %d.',size(shape.vertices,1));
+            if ~isempty(shape.planFeasible)
+                state={'غير مستوفية','مستوفية'};
+                lines{end+1}=sprintf('الخطة المقترحة (%.8g, %.8g) قيمتها %.8g وهي %s للقيود الأصلية.',...
+                    m.labStudy.plan(1),m.labStudy.plan(2),shape.planScore,state{1+shape.planFeasible});
+            end
+            alt=shape.alternate;
+            if ~isempty(alt)&&alt.feasible&&alt.bounded
+                lines{end+1}=sprintf('مع الحدود البديلة يكون الحل (%.8g, %.8g) بقيمة %.8g. التغير عن القيمة المثلى الأصلية %+.8g.',...
+                    alt.bestPoint(1),alt.bestPoint(2),alt.bestScore,shape.delta);
+                if ~isempty(alt.planFeasible)
+                    lines{end+1}=['الخطة المقترحة ' state{1+alt.planFeasible} ' للحدود البديلة.'];
+                end
+            end
+        end
         if ~isempty(r.secondary)
             sign=1;bound='الأدنى';
             if strcmp(m.sense2,'min'),sign=-1;bound='الأعلى';end
@@ -1861,6 +2747,374 @@ else
     assert(all(isfinite(M(:)))&&all(M(:)>=0)&&all(abs(sum(M,2)-1)<=1e-10),...
         'Transition probabilities must be nonnegative and each row must sum to one.');
 end
+end
+%%@EDL:+edl/newStudy.m
+function [w,api]=newStudy(onAccept,show,saved)
+%% إنشاء دراسة خطية بمتغيرين مستمرين. تبقى مسودة الدراسة مستقلة حتى اعتمادها.
+if nargin<1,onAccept=[];end
+if nargin<2,show=true;end
+ink=[.07 .18 .26];teal=[.015 .43 .39];pale=[.94 .97 .975];white=[1 1 1];
+w=uifigure('Name','EE703   |   دراسة خطية جديدة','Position',[70 60 930 610],...
+    'Color',pale,'Visible','off','AutoResizeChildren','off','Scrollable','on');
+canvas=uipanel(w,'BorderType','none','BackgroundColor',pale);
+resize([],[]);w.SizeChangedFcn=@resize;
+root=uigridlayout(canvas,[5 1],'RowHeight',{46,34,'1x',36,40},...
+    'RowSpacing',7,'Padding',[14 12 14 12],'BackgroundColor',pale);
+head=uigridlayout(root,[1 2],'ColumnWidth',{160,'1x'},'BackgroundColor',ink,'Padding',[12 3 12 3]);
+badge=label(head,'EE703   /   LP',15,[.6 .92 .87]);badge.HorizontalAlignment='left';
+heading=label(head,'',18,white);
+steps={'المسألة','المتغيرات','الهدف','القيود','الحل','التحقق','النتائج'};
+nav=uigridlayout(root,[1 7],'Padding',[0 0 0 0],'ColumnSpacing',4,'BackgroundColor',pale);
+marks=cell(1,7);
+for k=7:-1:1
+    marks{k}=label(nav,sprintf('%d   %s',k,steps{k}),14,ink);
+    marks{k}.HorizontalAlignment='center';
+end
+body=uigridlayout(root,[1 1],'Padding',[0 0 0 0],'BackgroundColor',white);
+status=label(root,'',13,ink);
+bar=uigridlayout(root,[1 4],'ColumnWidth',{222,'1x',133,105},...
+    'Padding',[0 0 0 0],'BackgroundColor',pale);
+forward=button(bar,'التالي',@next,teal);
+progress=label(bar,'',13,ink);
+prev=button(bar,'السابق',@back,ink);
+button(bar,'إغلاق',@(~,~)delete(w),ink);
+pages=cell(1,7);step=1;
+%% تعريف المسألة وحدود الدراسة.
+g=page(1,{30,24,36,24,'1x',24,36,24,36});
+label(g,'ما القرار الذي تريد اتخاذه؟ صِف ما يمكن تغييره وما يقيّد اختيارك.',16,teal);
+label(g,'عنوان الدراسة',14,ink);
+titleBox=field(g,'دراسة خطية جديدة');
+label(g,'وصف المسألة والقرار المطلوب',14,ink);
+description=uitextarea(g,'Value',{''},'FontSize',15);
+label(g,'وحدات الكمية والهدف والموارد',14,ink);
+units=field(g,'');
+label(g,'افتراضات النموذج',14,ink);
+assumptions=field(g,'يمكن تجزئة الكميات. معاملات الهدف والقيود ثابتة.');
+%% الأسماء وصفية بينما تظل الرموز الرياضية مستقرة.
+g=page(2,{36,40,'1x',50});
+label(g,'عرّف الكميتين اللتين يحددهما الحل.',17,teal);
+label(g,'الصف الأول للمتغير x والثاني للمتغير y. اكتب الاسم بالعربية أو الإنجليزية.',15,ink);
+names=uitable(g,'Data',{'x','0','';'y','0',''},'ColumnName',{'اسم المتغير','الحد الأدنى','الحد الأعلى'},...
+    'ColumnFormat',{'char','char','char'},'ColumnEditable',true(1,3),...
+    'ColumnWidth',{330,180,180},'FontSize',15);
+label(g,'اترك الحد الأعلى فارغًا إذا لم يرد في المسألة. يمكن أن تحدد القيود أقصى كمية ممكنة لكل متغير.',14,ink);
+%% دالة الهدف.
+g=page(3,{38,32,42,36,42,62,'1x'});
+label(g,'اختر اتجاه التحسين وأدخل مساهمة الوحدة الواحدة من كل متغير.',16,teal);
+label(g,'الاتجاه',14,ink);
+sense=uidropdown(g,'Items',{'تعظيم   Maximize','تقليل   Minimize'},...
+    'ItemsData',{'max','min'},'Value','max','FontSize',15,'ValueChangedFcn',@formula);
+row=split(g,{'1x','1x'});xName=label(row,'x',15,ink);yName=label(row,'y',15,ink);
+row=split(g,{'1x','1x'});coefX=field(row,'');coefY=field(row,'');
+coefX.ValueChangedFcn=@formula;coefY.ValueChangedFcn=@formula;
+equation=label(g,'',22,teal);equation.HorizontalAlignment='center';
+label(g,'لزيادة العائد اختر التعظيم، ولخفض التكلفة اختر التقليل. اكتب صفرًا إذا لم يسهم أحد المتغيرين في الهدف.',14,ink);
+%% يعاد استخدام جدول القيود نفسه لتغيير السعات منعًا لاختلاف الصفوف.
+g=page(4,{31,34,'1x',36,38});
+pages{6}=pages{4};
+constraintTitle=label(g,'',15,teal);hint=label(g,'',14,ink);
+rows={'','','','<=','','';'','','','<=','',''};
+constraints=uitable(g,'Data',rows,'ColumnName',{'اسم القيد','معامل x','معامل y','العلاقة','الحد الأصلي','حد بديل'},...
+    'ColumnFormat',{'char','char','char',{'<=','>=','=='},'char','char'},...
+    'ColumnEditable',true(1,6),'ColumnWidth',{200,102,102,88,125,125},'FontSize',14);
+row=split(g,{136,136,'1x'});
+add=button(row,'إضافة قيد',@addRow,teal);drop=button(row,'حذف آخر قيد',@dropRow,ink);
+planNote=label(row,'',13,ink);
+row=split(g,{55,'1x',55,'1x','2x'});
+label(row,'x',15,ink);planX=field(row,'');label(row,'y',15,ink);planY=field(row,'');
+label(row,'خطة مقترحة للفحص  •  اختيارية',14,ink);
+%% عرض الحل الأساسي قبل الانتقال إلى التحقق والمقارنة.
+g=page(5,{32,'1x',28,'1x'});
+baseHeadline=label(g,'',16,teal);
+baseText=uitextarea(g,'Editable','off','FontSize',14);
+label(g,'رؤوس المنطقة الممكنة وقيمة الهدف عند كل رأس',14,ink);
+vertices=uitable(g,'Data',zeros(0,3),'ColumnName',{'x','y','Z'},...
+    'ColumnWidth',{230,230,230},'FontSize',14);
+g=page(7,{38,'1x'});
+resultHeadline=label(g,'',16,teal);
+results=uitextarea(g,'Editable','off','FontSize',15,'FontColor',ink);
+api=struct('title',titleBox,'description',description,'units',units,'assumptions',assumptions,...
+    'names',names,'coefX',coefX,'coefY',coefY,'sense',sense,'constraints',constraints,...
+    'planX',planX,'planY',planY,'next',@next,'back',@back,'add',@addRow,'drop',@dropRow,...
+    'solve',@solve,'accept',@accept,'results',results,'vertices',vertices,'status',status,...
+    'forward',forward,'step',@currentStep);
+try
+    if nargin>=3&&~isempty(saved),restore(saved);end
+    visit(1);w.UserData=api;
+catch ex
+    delete(w);rethrow(ex);
+end
+if show,w.Visible='on';end
+
+    function resize(~,~)
+        pos=w.Position;canvas.Position=[1 1 max(855,pos(3)-2) max(590,pos(4)-2)];
+    end
+    function g=page(i,heights)
+        pages{i}=uipanel(body,'BorderType','none','BackgroundColor',white,...
+            'Visible','off');
+        pages{i}.Layout.Row=1;pages{i}.Layout.Column=1;
+        g=uigridlayout(pages{i},[numel(heights) 1],'RowHeight',heights,...
+            'BackgroundColor',white,'RowSpacing',5,'Padding',[18 10 18 10]);
+    end
+    function i=currentStep()
+        i=step;
+    end
+    function formula(~,~)
+        try
+            equation.Text=sprintf('%s   Z = %s',sense.Value,linear([number(coefX.Value,'x'),number(coefY.Value,'y')]));
+        catch
+            equation.Text='Z = c₁ x + c₂ y';
+        end
+    end
+    function addRow(varargin)
+        constraints.Data=[constraints.Data;{'','','','<=','',''}];
+    end
+    function dropRow(varargin)
+        d=constraints.Data;
+        if ~isempty(d),constraints.Data=d(1:end-1,:);end
+    end
+    function back(varargin)
+        visit(max(1,step-1));
+    end
+    function next(varargin)
+        try
+            switch step
+                case {1,2,3}
+                    readForm(step);
+                case 4
+                    s=readForm(4);
+                    q=analyze(s);
+                    baseHeadline.Text=summary(q);
+                    baseText.Value=[expressions(s);{''};q.lines(:)];
+                    vertices.Data=[q.vertices q.scores(:)];
+                case 6
+                    solve();return
+                case 7
+                    accept();return
+            end
+            visit(step+1);
+        catch ex
+            problem(ex);
+        end
+    end
+    function problem(ex)
+        status.FontColor=[.7 .19 .1];status.Text=ex.message;
+        if ~show,rethrow(ex);end
+    end
+    function visit(i)
+        pages{step}.Visible='off';step=i;pages{step}.Visible='on';
+        heading.Text=['البرمجة الخطية بمتغيرين    /    ' steps{i}];
+        progress.Text=sprintf('الخطوة %d من 7',i);
+        for j=1:7
+            marks{j}.FontColor=ink;marks{j}.BackgroundColor=pale;
+        end
+        marks{i}.BackgroundColor=teal;marks{i}.FontColor=white;
+        prev.Enable='on';if i==1,prev.Enable='off';end
+        forward.Enable='on';forward.Text='التالي';
+        status.FontColor=ink;status.Text='يمكنك الرجوع إلى أي خطوة سابقة لتعديل المدخلات.';
+        if i==3
+            d=names.Data;xName.Text=['x   •   ' d{1,1}];yName.Text=['y   •   ' d{2,1}];formula([],[]);
+        elseif i==4||i==6
+            d=names.Data;constraintTitle.Text=sprintf('x = %s     |     y = %s',d{1,1},d{2,1});
+            if i==4
+                hint.Text='أدخل صفًا لكل قيد. اختر العلاقة من القائمة. يمكن إدخال الحد البديل لاحقًا في خطوة التحقق.';
+                add.Enable='on';drop.Enable='on';constraints.ColumnEditable=true(1,6);
+                planNote.Text='اترك الصف غير المستخدم فارغًا. اكتب صفرًا للمعامل غير المستخدم.';
+                forward.Text='حل المسألة الأساسية';
+            else
+                hint.Text='عدّل عمود الحد البديل فقط لإعادة الحل. يحتفظ كل صف فارغ بحدّه الأصلي.';
+                add.Enable='off';drop.Enable='off';constraints.ColumnEditable=[false(1,5) true];
+                planNote.Text='لفحص خطة مستقلة أدخل قيمتي المتغيرين أدناه. يمكنك تركهما فارغتين.';
+                forward.Text='تحقق واعرض النتائج';
+            end
+        elseif i==5
+            forward.Text='التحقق وتجربة بديل';
+        elseif i==7
+            forward.Text='فتح الدراسة في المختبر';
+            if isempty(onAccept),forward.Enable='off';end
+        end
+    end
+    function [m,r]=solve(varargin)
+        s=readForm(6);r=analyze(s);
+        [m,reason]=build(s,r);
+        resultHeadline.Text=summary(r);
+        results.Value=[{s.title};expressions(s);{''};r.lines(:)];
+        visit(7);
+        if isempty(m)
+            forward.Enable='off';status.Text=reason;status.FontColor=[.7 .19 .1];
+        else
+            status.Text='راجع الحل ثم افتح الدراسة في المختبر لحفظها أو متابعة التحليل.';
+        end
+    end
+    function accept(varargin)
+        [m,r]=solve();
+        if isempty(m)||isempty(onAccept),return;end
+        onAccept(m,r);delete(w);
+    end
+    function s=readForm(through)
+        s.title=strtrim(titleBox.Value);
+        assert(~isempty(s.title),'أدخل عنوانًا للدراسة.');
+        s.description=strtrim(strjoin(cellstr(description.Value),newline));
+        s.units=strtrim(units.Value);s.assumptions=strtrim(assumptions.Value);
+        if through==1,return;end
+        d=names.Data;s.names=cell(1,2);s.lb=zeros(1,2);s.ub=inf(1,2);
+        for j=1:2
+            s.names{j}=strtrim(char(d{j,1}));
+            assert(~isempty(s.names{j}),'أدخل اسمًا لكل متغير.');
+            s.lb(j)=number(d{j,2},['الحد الأدنى للمتغير ' s.names{j}]);
+            if ~openUpper(d{j,3})
+                s.ub(j)=number(d{j,3},['الحد الأعلى للمتغير ' s.names{j}]);
+            end
+            assert(s.lb(j)<=s.ub(j),'يجب ألّا يقل الحد الأعلى عن الحد الأدنى.');
+        end
+        assert(~strcmp(s.names{1},s.names{2}),'استخدم اسمًا مختلفًا لكل متغير.');
+        if through==2,return;end
+        s.sense=sense.Value;
+        s.coef=[number(coefX.Value,'معامل x في الهدف') number(coefY.Value,'معامل y في الهدف')];
+        if through==3,return;end
+        s.A=zeros(0,2);s.b=zeros(0,1);s.labels={};s.ops={};s.plan=[];s.altB=[];
+        d=constraints.Data;alt=[];changed=false;
+        for j=1:size(d,1)
+            if all(cellfun(@blank,d(j,[1 2 3 5 6]))),continue;end
+            n=size(s.A,1)+1;tag=sprintf('القيد %d',j);
+            name=strtrim(char(d{j,1}));if isempty(name),name=tag;end
+            s.labels{n,1}=name;
+            s.A(n,:)=[number(d{j,2},[tag '  •  x']) number(d{j,3},[tag '  •  y'])];
+            op=strtrim(char(d{j,4}));if strcmp(op,'='),op='==';end
+            assert(any(strcmp(op,{'<=','>=','=='})),'اختر علاقة صحيحة للقيد.');
+            s.ops{n,1}=op;s.b(n,1)=number(d{j,5},[tag '  •  الحد الأصلي']);
+            alt(n,1)=s.b(n);
+            if through>=6&&~blank(d{j,6})
+                alt(n)=number(d{j,6},[tag '  •  الحد البديل']);changed=true;
+            end
+        end
+        if changed,s.altB=alt;end
+        if through>=6&&(~blank(planX.Value)||~blank(planY.Value))
+            s.plan=[number(planX.Value,'الخطة المقترحة x') number(planY.Value,'الخطة المقترحة y')];
+        end
+    end
+    function restore(s)
+        titleBox.Value=s.title;description.Value=regexp(s.description,'\r\n|\n|\r','split');
+        units.Value=s.units;assumptions.Value=s.assumptions;
+        for j=1:2
+            upper='';if isfinite(s.ub(j)),upper=fmt(s.ub(j));end
+            names.Data(j,:)={s.names{j},fmt(s.lb(j)),upper};
+        end
+        coefX.Value=fmt(s.coef(1));coefY.Value=fmt(s.coef(2));sense.Value=s.sense;
+        d=cell(numel(s.b),6);a=reshape(s.A,numel(s.b),2);
+        for j=1:numel(s.b)
+            alt='';if ~isempty(s.altB)&&s.altB(j)~=s.b(j),alt=fmt(s.altB(j));end
+            d(j,:)={s.labels{j},fmt(a(j,1)),fmt(a(j,2)),s.ops{j},fmt(s.b(j)),alt};
+        end
+        if ~isempty(s.altB)&&all(cellfun(@blank,d(:,6))),d{1,6}=fmt(s.altB(1));end
+        constraints.Data=d;
+        if ~isempty(s.plan),planX.Value=fmt(s.plan(1));planY.Value=fmt(s.plan(2));end
+    end
+end
+
+function r=analyze(s)
+r=edl.cornerStudy(s.names,s.coef,s.sense,s.A,s.ops,s.b,s.lb,s.ub,s.plan,s.altB);
+end
+function [m,reason]=build(s,r)
+%% يحتوي نموذج المختبر على صندوق منتهٍ يشمل المنطقة الأصلية والبديلة والخطة المدخلة.
+m=[];reason='';hi=s.ub;derived=~isfinite(hi);hi(derived)=s.lb(derived);
+if ~r.feasible||~r.bounded,reason='راجع حدود المسألة الأصلية قبل فتحها في المختبر. يمكنك الاطلاع على التحقق أدناه.';return;end
+cases={r};if ~isempty(r.alternate),cases{2}=r.alternate;end
+for j=1:numel(cases)
+    q=cases{j};
+    if ~q.feasible,continue;end
+    if any(derived)&&~q.regionBounded
+        reason='مجال القرارات غير محدود. لنقل الدراسة أدخل حدودًا عليا واقعية في خطوة المتغيرات.';return
+    end
+    largest=max(q.vertices,[],1);hi(derived)=max(hi(derived),largest(derived));
+end
+usePlan=~isempty(s.plan)&&all(s.plan>=s.lb)&&all(s.plan<=s.ub);
+if usePlan,hi=max(hi,s.plan);end
+if any(derived)&&~any(cellfun(@(q)q.feasible,cases))
+    reason='لا توجد منطقة ممكنة لاستنتاج الحدود العليا. راجع القيود أو أدخل الحدود في خطوة المتغيرات.';return
+end
+q=struct();q.title=s.title;q.description=s.description;q.domain='البرمجة الخطية بمتغيرين';
+q.units=s.units;q.assumptions=s.assumptions;q.sense=s.sense;q.objective='Z';
+q.metrics.Z=linear(s.coef);q.constants=struct();q.constraints=cell(1,numel(s.b));
+q.variables.x={s.lb(1),hi(1),'real'};q.variables.y={s.lb(2),hi(2),'real'};
+for j=1:numel(s.b)
+    key=sprintf('b%d',j);q.constants.(key)=s.b(j);
+    q.constraints{j}=[linear(s.A(j,:)) s.ops{j} key];
+end
+q.laws=sprintf('x = %s   |   y = %s',s.names{:});
+for j=1:numel(s.b),q.laws=[q.laws newline sprintf('b%d   %s',j,s.labels{j})];end
+if any(derived)
+    q.laws=[q.laws newline 'استُنتجت الحدود العليا غير المدخلة من رؤوس الحالات المحددة مع تضمين الخطة عند إدخالها. أعد بناء الدراسة عند تغيير السعات.'];
+end
+q.validation='تحقّق من القيود عند الرؤوس وقارن قيم الهدف في كل حالة.';
+base=s.lb;if r.feasible&&r.bounded,base=r.bestPoint;end
+if usePlan,base=s.plan;end
+q.baseline=point(base,s.lb,hi);
+if numel(cases)==2&&r.feasible&&r.bounded&&r.alternate.feasible&&r.alternate.bounded
+    desc={'حل المسألة الأصلية','حل المسألة بالحدود البديلة'};
+    for j=1:2
+        v=point(cases{j}.bestPoint,s.lb,hi);rhs=s.b;if j==2,rhs=s.altB;end
+        for k=1:numel(rhs),v.(sprintf('b%d',k))=rhs(k);end
+        q.scenarios(j).name=desc{j};q.scenarios(j).values=v;
+    end
+end
+q.labStudy=s;m=edl.model(q);
+end
+function v=point(p,lo,hi)
+p=max(lo,min(hi,reshape(p,1,2)));v=struct('x',p(1),'y',p(2));
+end
+function lines=expressions(s)
+lines={sprintf('x = %s    |    y = %s',s.names{:});sprintf('%s   Z = %s',s.sense,linear(s.coef))};
+for j=1:numel(s.b)
+    t=sprintf('%s    %s %s %s',s.labels{j},linear(s.A(j,:)),s.ops{j},fmt(s.b(j)));
+    if ~isempty(s.altB)&&s.altB(j)~=s.b(j),t=[t '    ←    ' fmt(s.altB(j))];end
+    lines{end+1,1}=t;
+end
+end
+function t=summary(r)
+if ~r.feasible,t='لا توجد نقطة تحقق جميع القيود.';
+elseif ~r.bounded,t='يمكن تحسين الهدف دون حد.';
+else,t=sprintf('x = %.10g     |     y = %.10g     |     Z = %.10g',r.bestPoint(1),r.bestPoint(2),r.bestScore);end
+end
+function t=linear(c)
+t=sprintf('%.17g*x%+.17g*y',c(1),c(2));
+end
+function t=fmt(v)
+t=sprintf('%.17g',v);
+end
+function yes=blank(v)
+yes=isempty(v)||((ischar(v)||isstring(v))&&isempty(strtrim(char(v))));
+end
+function yes=openUpper(v)
+yes=blank(v)||(isnumeric(v)&&isscalar(v)&&v==Inf)||...
+    ((ischar(v)||isstring(v))&&any(strcmpi(strtrim(char(v)),{'inf','+inf','∞'})));
+end
+function v=number(t,name)
+%% التعامل مع الأرقام العربية والهندية والفاصل العشري دون تنفيذ أي تعبير نصي.
+if isnumeric(t),v=double(t);
+else
+    t=strtrim(char(t));
+    for code=[1632 1776]
+        idx=double(t)>=code&double(t)<code+10;t(idx)=char(double(t(idx))-code+48);
+    end
+    t=strrep(strrep(t,'٫','.'),'−','-');
+    if isempty(regexp(t,'^[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[Ee][+-]?[0-9]+)?$','once'))
+        v=NaN;
+    else,v=str2double(t);end
+end
+assert(isscalar(v)&&isreal(v)&&isfinite(v),['أدخل عددًا صالحًا في حقل ' name '.']);
+end
+function g=split(p,widths)
+g=uigridlayout(p,[1 numel(widths)],'ColumnWidth',widths,'Padding',[0 0 0 0],'BackgroundColor',[1 1 1]);
+end
+function h=label(p,t,sz,c)
+h=uilabel(p,'Text',t,'FontSize',sz,'FontColor',c,'Interpreter','none','HorizontalAlignment','right');
+end
+function h=field(p,t)
+h=uieditfield(p,'text','Value',t,'FontSize',15);
+end
+function h=button(p,t,cb,c)
+h=uibutton(p,'Text',t,'ButtonPushedFcn',cb,'BackgroundColor',c,'FontColor',[1 1 1],'FontSize',14);
 end
 %%@EDL:+edl/noise.m
 function o=noise(m,sizes,seeds,budgets)
@@ -2650,6 +3904,13 @@ end
 legend(ax,'off');cla(ax,'reset');hold(ax,'on');
 teal=[.02 .46 .42];blue=[.14 .32 .55];gold=[.83 .38 .08];
 switch mode
+    case {'Feasible region','Revised region'}
+        [x,y,best,plan,label]=polygonData(o,mode);
+        if numel(x)>3,fill(ax,x,y,[.82 .96 .94],'EdgeColor','none','HandleVisibility','off');end
+        plot(ax,x,y,'-o','Color',teal,'LineWidth',1.8,'DisplayName','Boundary');
+        plot(ax,best(1),best(2),'o','Color',blue,'MarkerFaceColor',blue,'MarkerSize',10,'DisplayName','Optimum');
+        if ~isempty(plan),plot(ax,plan(1),plan(2),'x','LineWidth',2,'Color',gold,'MarkerSize',13,'DisplayName','Plan');end
+        legend(ax,'show','Location','best');xlabel(ax,'x');k='y';axis(ax,'padded');
     case {'Means','Difference'}
         n=numel(o.rows);v=zeros(n,3);
         for j=1:n
@@ -2734,6 +3995,10 @@ g.setFont(java.awt.Font('SansSerif',0,20));
 refs=[];refNames={};refColors={};names={};labels={};ci=[];edges=[];ok=[];connect=false;
 colors={teal,blue,rgb('843DC7'),rgb('C63969'),rgb('2D8512'),gold};
 switch mode
+    case {'Feasible region','Revised region'}
+        [x,y,best,plan,title]=polygonData(o,mode);k='y';xl='x';
+        names={'Boundary','Optimum'};colors={teal,blue,gold};
+        if ~isempty(plan),names{end+1}='Plan';end
     case {'Means','Difference'}
         x=1:numel(o.rows);labels={o.rows.name};xl='Scenario';field='intervals';title='Scenario means and confidence intervals';
         if strcmp(mode,'Difference')
@@ -2783,7 +4048,9 @@ if isempty(ok),ok=true(1,numel(x));end
 if any(~ok),names={'o  Feasible','x  Rejected'};colors={teal,gold};end
 %% Use the full extents, including error limits, targets and bar baselines.
 extents=[y(:);ci(:);refs(:)];if ~isempty(edges),extents(end+1)=0;end
-[xb,xt]=chartScale([x(:);edges(:)],7);[yb,yt]=chartScale(extents,5);
+region=any(strcmp(mode,{'Feasible region','Revised region'}));extra=[];
+if region&&~isempty(plan),extra=plan(1);extents(end+1)=plan(2);end
+[xb,xt]=chartScale([x(:);edges(:);extra],7);[yb,yt]=chartScale(extents,5);
 if ~isempty(labels),xb=[.5 numel(x)+.5];xt=x;end
 if numel(labels)>8,labels={};xt=unique(round(linspace(1,numel(x),8)));xl='Scenario index';end
 px=@(z)round(L+(R-L)*(z-xb(1))/diff(xb));py=@(z)round(B-(B-T)*(z-yb(1))/diff(yb));
@@ -2811,7 +4078,18 @@ for i=1:numel(refs)
 end
 %% Preserve the sequence of observations and break lines at rejected inputs.
 X=px(x);Y=py(y);
-if ~isempty(edges)
+if region
+    if numel(X)>3
+        g.setColor(rgb('D3F0EA'));g.fillPolygon(int32(X),int32(Y),numel(X));
+    end
+    g.setColor(teal);g.drawPolyline(int32(X),int32(Y),numel(X));
+    for i=1:numel(X)-1,g.fillOval(X(i)-5,Y(i)-5,10,10);end
+    u=px(best(1));v=py(best(2));g.setColor(blue);g.fillOval(u-10,v-10,20,20);
+    if ~isempty(plan)
+        u=px(plan(1));v=py(plan(2));g.setColor(gold);g.setStroke(java.awt.BasicStroke(single(4)));
+        g.drawLine(u-12,v-12,u+12,v+12);g.drawLine(u-12,v+12,u+12,v-12);
+    end
+elseif ~isempty(edges)
     g.setColor(teal);base=py(0);e=px(edges);
     for i=find(y~=0),g.fillRect(e(i),min(base,Y(i)),max(1,e(i+1)-e(i)-2),max(1,abs(base-Y(i))));end
     g.setColor(ink);g.drawLine(L,base,R,base);
@@ -2863,11 +4141,23 @@ function chartText(g,s,x,y,alignment)
 fm=g.getFontMetrics();x=x-alignment*double(fm.stringWidth(s));
 g.drawString(char(s),int32(round(x)),int32(round(y)));
 end
+
+function [x,y,best,plan,label]=polygonData(o,mode)
+%% Sort the verified vertices around their centroid for the convex boundary.
+q=o.corners;if strcmp(mode,'Revised region'),q=q.alternate;end
+v=q.vertices;d=v-mean(v,1);[~,idx]=sort(atan2(d(:,2),d(:,1)));
+idx=[idx;idx(1)];x=v(idx,1).';y=v(idx,2).';best=q.bestPoint;plan=o.model.labStudy.plan;
+label=sprintf('%s   /   Z = %.7g',mode,q.bestScore);
+if ~isempty(plan)
+    if q.planFeasible,label=[label '   /   plan feasible'];else,label=[label '   /   plan rejected'];end
+end
+end
 %%@EDL:+edl/report.m
 function a=report(o)
 %% Plain lines shared by the app and the printable report.
 m=o.model;
 a={['# ' m.title],sprintf('%s    |    %.3f s    |    %s',o.action,o.seconds,o.version)};
+if isfield(o,'corners'),a=[a reshape(o.corners.lines,1,[])];end
 if isfield(o,'result')
     r=o.result;z=r.run;
     if ~o.feasible
@@ -3567,6 +4857,14 @@ if strcmp(action,'optimize')
 else
     o.status='Fixed decision. No search performed.';
 end
+if strcmp(action,'optimize')&&isfield(m,'labStudy')
+    spec=m.labStudy;
+    shape=edl.cornerStudy(spec.names,spec.coef,spec.sense,reshape(spec.A,numel(spec.b),2),spec.ops,...
+        spec.b,spec.lb,spec.ub,spec.plan,spec.altB);
+    if shape.feasible&&shape.bounded&&abs(shape.bestScore-o.result.objective)<=1e-6*max(1,abs(shape.bestScore))
+        o.corners=shape;
+    end
+end
 o.seconds=toc(t);
 end
 
@@ -3630,7 +4928,37 @@ native=~exist('OCTAVE_VERSION','builtin');
 assert(numel(u.pages)==7 && numel(u.picker.Items)==15);
 for i=1:7,u.tabs.SelectedTab=u.pages{i};drawnow;end
 assert(isempty(u.last())&&strcmp(u.exportButton.Enable,'off'));
+assert(strcmp(u.home.panel.Visible,'on')&&strcmp(u.home.resume.Enable,'off'));
+assert(isempty(u.fields.title.Value)&&numel(u.home.cards)==15);
+u.home.start();assert(strcmp(u.home.choices.Visible,'on'));u.home.home();
+h=u.home.cards{1};cb=h.ButtonPushedFcn;cb(h,[]);
+assert(strcmp(u.home.panel.Visible,'off')&&~isempty(u.fields.title.Value));
+u.goHome();assert(strcmp(u.home.resume.Enable,'on'));u.resume();
 assert(strcmp(u.explainButton.Enable,'off'));
+%% A custom linear study is entered from an empty form and restored after a JSON round trip.
+[w,a]=u.start('linear');guardW=onCleanup(@()discardEditor(w));
+assert(isempty(a.coefX.Value)&&isempty(a.coefY.Value)&&isempty(a.planX.Value));
+a.title.Value='Synthetic two-variable study';
+a.names.Data={'A','0','';'B','0',''};
+a.coefX.Value='3';a.coefY.Value='2';a.sense.Value='max';
+a.constraints.Data={'Hours','1','1','<=','6','';'Parts','2','1','<=','9','10'};
+a.planX.Value='4';a.planY.Value='2';
+for k=1:6,a.next();end
+assert(a.step()==7&&size(a.vertices.Data,1)==4);
+[m,r]=a.solve();assert(r.bestScore==15&&~r.planFeasible&&r.alternate.planFeasible&&r.delta==1);
+a.accept();o=u.last();assert(abs(o.result.objective-15)<1e-7&&isfield(o,'corners'));
+assert(~isempty(o.corners.alternate)&&~isempty(u.details.Value));
+assert(strcmp(u.chart.Value,'Feasible region'));
+selectItem(u.chart,'Revised region');
+[~,shared]=edl.interpret(o);assert(contains(shared,'+1')&&~contains(shared,m.title));
+assert(isfile(fullfile(u.export(tmp),'report.html')));
+saved=edl.model(edl.encode(m));u.load(saved);[w2,a2]=u.reopen();
+guardW2=onCleanup(@()discardEditor(w2));
+[~,r2]=a2.solve();assert(isequal(r2.scores,r.scores)&&r2.alternate.bestScore==16);
+clear guardW2 guardW
+[w3,a3]=edl.newStudy([],false,saved.labStudy);
+guardW3=onCleanup(@()discardEditor(w3));
+a3.coefY.Value='4';[~,r3]=a3.solve();assert(r3.bestScore==24);clear guardW3
 counts=struct('models',0,'studies',0,'redraws',0,'png',0);
 for i=1:15
     selectItem(u.picker,i);
@@ -3692,7 +5020,7 @@ data{ix,3}=2;editor.table.Data=data;editor.apply([],[]);
 if native,assert(~isvalid(win));end
 q=u.collect();assert(q.constants.repair==1.9&&q.baseline.k==2&&isempty(u.last()));
 selectItem(u.fields.notes,{'EE703';'فحص إعادة الفتح'});
-dest=fullfile(tmp,'user_model.json');u.save(dest);u.new([],[]);q=u.collect();assert(isempty(q.scenarios));
+dest=fullfile(tmp,'user_model.json');u.save(dest);u.new([],[]);assert(strcmp(u.home.choices.Visible,'on'));u.resume();
 u.load(dest);q=u.collect();assert(strcmp(q.notes,['EE703' newline 'فحص إعادة الفتح'])&&q.baseline.k==2);
 u.run('evaluate');counts.studies=counts.studies+1;
 selectItem(u.fields.constants,{'{'});
@@ -4658,7 +5986,7 @@ end
 **إعداد الطالب** حامد محمد العنزي · **الرقم الجامعي** `2500012`  
 **أستاذ المقرر** البروفيسور عبدالله أبو صرة · [Google Scholar](https://scholar.google.com/citations?user=jSlvI8YAAAAJ&hl=en)
 
-## تشغيل الإصدار 1.2
+## تشغيل الإصدار 1.3
 
 للتشغيل من ملف واحد، ارفع `EDL_Start_v11.m` إلى مجلد مستقل في MATLAB Drive أو افتحه في MATLAB على جهازك. اضغط **Run** لفتح المختبر. يشمل الملف جميع الشفرات والنماذج والدليل. يفكها في مجلد `EDL` بجواره، ولا يستبدل أي مجلد موجود. إذا حمّلت الحزمة المضغوطة فيكفي فكها وفتح مجلد الإصدار. استخدم إحدى الطريقتين.
 
@@ -4671,7 +5999,23 @@ EDL_Start_v11('test')
 
 يعرض سجل الأوامر نتيجة كل مرحلة. يوقف أول خطأ مسار الاختبار ويظهر موضعه. تستخدم الاختبارات ملفات مؤقتة وتتحقق من حفظ الصور وملفات دراسة الحساسية. اختبارات الواجهة تستدعي وظائف عناصر التحكم مباشرة. يلزم فحص مرئي منفصل لتنسيق النص العربي وحوارات النظام ونوافذ تأكيد الإغلاق.
 
-## تفسير النتائج في الإصدار 1.2
+## البداية وإنشاء دراسة من الصفر
+
+تفتح شاشة البداية دون اختيار مسألة. اضغط بطاقة من النماذج الخمسة عشر للاطلاع على مدخلاتها، أو اختر **إنشاء جديد**. استخدم **الرئيسية** للعودة إلى البطاقات و**متابعة** لاستئناف عملك في الجلسة. افتح **دليل المراحل** للاطلاع على مسار المقرر.
+
+### برمجة خطية بمتغيّرين
+
+1. اختر **إنشاء مسألة خطية** واكتب عنوانها ووحدات الدراسة. سمِّ المتغيرين وحدد حدودهما. اترك الحد الأعلى فارغًا إذا كان يتحدد بقيود الموارد وحدها.
+2. اختر التعظيم أو التصغير وأدخل معامل كل متغير في دالة الهدف. يقبل هذا المسار قيمًا كسرية.
+3. أدخل صفًا لكل مورد أو قيد. ضع المعاملين بالترتيب نفسه، ثم العلاقة والطرف الأيمن. لتغيير مورد واحد اكتب الحد البديل في صفه فقط.
+4. أدخل قيم الخطة التي تريد اختبارها، أو اتركهما فارغتين. احسب الحل وراجع نقاط تقاطع الحدود التي تجتاز كل القيود، وقيمة الهدف عند كل نقطة. افحص استهلاك الموارد قبل اعتماد خطة ذات قيمة أعلى.
+5. افتح الدراسة في المختبر لحفظ النموذج أو تصدير التقرير. يعرض تبويب التحليل حدود المنطقة الممكنة والحل الأمثل والخطة المقترحة. اختر Feasible region للأصل وRevised region للبديل. يعيد **تعديل المسألة** فتح المدخلات الموجّهة. إذا عدّلت صياغة النموذج يدويًا في المحرر العام، يتوقف عرض التحليل الهندسي السابق منعًا لإظهار نتائج قديمة.
+
+### دراسة هندسية عامة
+
+اختر **إنشاء دراسة عامة** لبناء المعادلات أو دراسة المحاكاة. حدّد القرار والثوابت والمقاييس، ثم راجع الصياغة وانقلها إلى المختبر. استخدم تبويب التحقق لمقارنة حالة بسيطة بحساب يدوي، وتبويب التجارب لتغيير افتراض واحد في كل مرة. تتوفر الأمثلية عند حاجتك إلى البحث عن بديل أفضل.
+
+## تفسير النتائج في الإصدار 1.3
 
 بعد إكمال الدراسة افتح **النتائج** ثم **تفسير النتائج**. جرّب الأمثلية في النموذج 01. يوضح الشرح سبب اجتياز فنيَّين حد التوافر في اليوم الأول، ومدى قرب النتيجة من الحد عند تغيير الأفق إلى الاستقرار. تُغلق نافذة التفسير عند تغيير المدخلات أو تشغيل دراسة أخرى.
 
@@ -4679,7 +6023,7 @@ EDL_Start_v11('test')
 - **OpenRouter** خيار إضافي. راجع الملخص المعروض ثم اضغط **إرسال وطلب التفسير**. عند أول استخدام أدخل [مفتاحك الشخصي](https://openrouter.ai/settings/keys) في نافذة خزنة MATLAB. يتيح زر **إدخال المفتاح أو تغييره** استبداله. يُحفظ المفتاح باسم `EDL_OPENROUTER_API_KEY` في خزنة حسابك على MATLAB Online أو في خزنة جهازك بدءًا من R2024a. للإصدارات الأقدم يمكن إعداد متغير البيئة `OPENROUTER_API_KEY` خارج المشروع. لا تضع المفتاح في ملفات المشروع أو سجل الأوامر.
 - **MATLAB Copilot** يجهّز النص لتنسخه إلى **Copilot Chat** في حساب يدعم الخدمة. إذا تعذّر النسخ التلقائي، حدّد النص وانسخه يدويًا.
 
-تستخدم طلبات OpenRouter مسار [النماذج المجانية فقط](https://openrouter.ai/openrouter/free) بسقف سعر صفري. قد تتغير النماذج وحصص الاستخدام، ويظل الشرح المحلي متاحًا عند تعذّر الخدمة. يُرسل النص المعروض إلى OpenRouter ومزوّد النموذج عند الطلب فقط. تجنّب مشاركة أرقام سرية. لا يُضاف رد المساعد إلى تقرير الحسابات. راجع الأرقام في التقرير قبل اعتماد الاستنتاج.
+يطلب التطبيق التفسير من نماذج مجانية فقط بسقف سعر صفري. إذا كان الرد فارغًا أو ناقصًا أو تعذّر الاتصال، يرسل التطبيق الملخص نفسه تلقائيًا إلى نموذج مجاني مختلف. الحد الأقصى ثلاث محاولات إجمالًا، وقد تُحتسب كل محاولة من حصتك المجانية. تعرض النافذة اسم النموذج ورقم المحاولة. يتوقف التبديل عند رفض المفتاح أو نفاد الحصة أو الإبلاغ عن تكلفة. قد تتغير النماذج وحصص الاستخدام، ويظل الشرح المحلي متاحًا عند تعذّر الخدمة. يُرسل النص المعروض إلى OpenRouter ومزوّد النموذج عند الطلب فقط. تجنّب مشاركة أرقام سرية. لا يُضاف رد المساعد إلى تقرير الحسابات. راجع الأرقام في التقرير قبل اعتماد الاستنتاج.
 
 عند مشاركة المجلد يحصل المستلم على الشرح المحلي تلقائيًا. لكل مستخدم مفتاحه الخاص إذا أراد التفسير الخارجي.
 
@@ -4822,7 +6166,7 @@ if withUI&&exist('OCTAVE_VERSION','builtin')
 end
 t=tic;
 saved=rng;
-assert(edl.simTests());edl.optTests();edl.explainTests();
+assert(edl.simTests());edl.optTests();edl.explainTests();edl.cornerTests();
 fprintf('PASS: distribution diagnostics, clocks, traces, CTMC and DTMC.\n');
 %% Operator precedence, vectorization, invalid syntax and nonfinite data.
 assert(edl.expr('2**3^2 + -2^2 + 2^-2',struct())==508.25);
@@ -4923,6 +6267,7 @@ assert(strcmp(selected,'Trace')&&~any(strcmp(modes,'Search')));
 assert(isequal(saved,rng),'Regression tests changed the caller RNG.');
 fprintf('PASS: model exchange, typed seeds, nested conditions, validation and plot choices.\n');
 if withUI
+    edl.courseTests();
     uiCounts=edl.uiTests(tmp);
     assert(uiCounts.models==15 && uiCounts.studies>=55 && uiCounts.redraws>=194 && uiCounts.png==2);
     fprintf('PASS: app execution and nonblank chart images verified.\n');
@@ -4960,20 +6305,30 @@ end
 <p lang="en" dir="ltr"><strong>EE703 — Modeling, Simulation and Optimization of ECE Systems</strong><br>
 King Abdulaziz University · First semester of the 2026–2027 academic year<br>
 Hamed Mohammed Alanazi · Student ID 2500012 · Course instructor Dr. Abdullah Abusorrah</p>
-<h2 id="تشغيل-الإصدار-1.2">تشغيل الإصدار 1.2</h2>
+<h2 id="تشغيل-الإصدار-1.3">تشغيل الإصدار 1.3</h2>
 <p>للتشغيل من ملف واحد، ارفع <code>EDL_Start_v11.m</code> إلى مجلد مستقل في MATLAB Drive أو افتحه في MATLAB على جهازك. اضغط <strong>Run</strong> لفتح المختبر. يشمل الملف جميع الشفرات والنماذج والدليل. يفكها في مجلد <code>EDL</code> بجواره، ولا يستبدل أي مجلد موجود. إذا حمّلت الحزمة المضغوطة فيكفي فكها وفتح مجلد الإصدار. استخدم إحدى الطريقتين.</p>
 <p>لتشغيل اختبارات الحسابات والواجهة والرسوم قبل فتح المختبر، استخدم الأمر التالي من مجلد ملف التشغيل الواحد.</p>
 <pre class="matlab"><code>%% Install, run the native regression suite, then open the lab
 EDL_Start_v11(&#39;test&#39;)</code></pre>
 <p>يعرض سجل الأوامر نتيجة كل مرحلة. يوقف أول خطأ مسار الاختبار ويظهر موضعه. تستخدم الاختبارات ملفات مؤقتة وتتحقق من حفظ الصور وملفات دراسة الحساسية. اختبارات الواجهة تستدعي وظائف عناصر التحكم مباشرة. يلزم فحص مرئي منفصل لتنسيق النص العربي وحوارات النظام ونوافذ تأكيد الإغلاق.</p>
-<h2>تفسير النتائج في الإصدار 1.2</h2>
+<h2>البداية وإنشاء دراسة من الصفر</h2>
+<p>تفتح شاشة البداية دون اختيار مسألة. اضغط بطاقة من النماذج الخمسة عشر للاطلاع على مدخلاتها، أو اختر <strong>إنشاء جديد</strong>. استخدم <strong>الرئيسية</strong> للعودة إلى البطاقات و<strong>متابعة</strong> لاستئناف عملك في الجلسة. افتح <strong>دليل المراحل</strong> للاطلاع على مسار المقرر.</p>
+<h3>برمجة خطية بمتغيّرين</h3>
+<p>1. اختر <strong>إنشاء مسألة خطية</strong> واكتب عنوانها ووحدات الدراسة. سمِّ المتغيرين وحدد حدودهما. اترك الحد الأعلى فارغًا إذا كان يتحدد بقيود الموارد وحدها.</p>
+<p>2. اختر التعظيم أو التصغير وأدخل معامل كل متغير في دالة الهدف. يقبل هذا المسار قيمًا كسرية.</p>
+<p>3. أدخل صفًا لكل مورد أو قيد. ضع المعاملين بالترتيب نفسه، ثم العلاقة والطرف الأيمن. لتغيير مورد واحد اكتب الحد البديل في صفه فقط.</p>
+<p>4. أدخل قيم الخطة التي تريد اختبارها، أو اتركهما فارغتين. احسب الحل وراجع نقاط تقاطع الحدود التي تجتاز كل القيود، وقيمة الهدف عند كل نقطة. افحص استهلاك الموارد قبل اعتماد خطة ذات قيمة أعلى.</p>
+<p>5. افتح الدراسة في المختبر لحفظ النموذج أو تصدير التقرير. يعرض تبويب التحليل حدود المنطقة الممكنة والحل الأمثل والخطة المقترحة. اختر Feasible region للأصل وRevised region للبديل. يعيد <strong>تعديل المسألة</strong> فتح المدخلات الموجّهة. إذا عدّلت صياغة النموذج يدويًا في المحرر العام، يتوقف عرض التحليل الهندسي السابق منعًا لإظهار نتائج قديمة.</p>
+<h3>دراسة هندسية عامة</h3>
+<p>اختر <strong>إنشاء دراسة عامة</strong> لبناء المعادلات أو دراسة المحاكاة. حدّد القرار والثوابت والمقاييس، ثم راجع الصياغة وانقلها إلى المختبر. استخدم تبويب التحقق لمقارنة حالة بسيطة بحساب يدوي، وتبويب التجارب لتغيير افتراض واحد في كل مرة. تتوفر الأمثلية عند حاجتك إلى البحث عن بديل أفضل.</p>
+<h2>تفسير النتائج في الإصدار 1.3</h2>
 <p>بعد إكمال الدراسة افتح <strong>النتائج</strong> ثم <strong>تفسير النتائج</strong>. جرّب الأمثلية في النموذج 01. يوضح الشرح سبب اجتياز فنيَّين حد التوافر في اليوم الأول، ومدى قرب النتيجة من الحد عند تغيير الأفق إلى الاستقرار. تُغلق نافذة التفسير عند تغيير المدخلات أو تشغيل دراسة أخرى.</p>
 <ul>
 <li><strong>الشرح المحلي</strong> يظهر فورًا، من حسابات MATLAB، دون مفتاح أو إنترنت. يشرح القرار والقيود وفواصل الثقة، أو فروق السيناريوهات وحساسية القرار وضوضاء البحث بحسب الدراسة.</li>
 <li><strong>OpenRouter</strong> خيار إضافي. راجع الملخص المعروض ثم اضغط <strong>إرسال وطلب التفسير</strong>. عند أول استخدام أدخل <a href="https://openrouter.ai/settings/keys">مفتاحك الشخصي</a> في نافذة خزنة MATLAB. يتيح زر <strong>إدخال المفتاح أو تغييره</strong> استبداله. يُحفظ المفتاح باسم <code>EDL_OPENROUTER_API_KEY</code> في خزنة حسابك على MATLAB Online أو في خزنة جهازك بدءًا من R2024a. للإصدارات الأقدم يمكن إعداد متغير البيئة <code>OPENROUTER_API_KEY</code> خارج المشروع. لا تضع المفتاح في ملفات المشروع أو سجل الأوامر.</li>
 <li><strong>MATLAB Copilot</strong> يجهّز النص لتنسخه إلى <strong>Copilot Chat</strong> في حساب يدعم الخدمة. إذا تعذّر النسخ التلقائي، حدّد النص وانسخه يدويًا.</li>
 </ul>
-<p>تستخدم طلبات OpenRouter مسار <a href="https://openrouter.ai/openrouter/free">النماذج المجانية فقط</a> بسقف سعر صفري. قد تتغير النماذج وحصص الاستخدام، ويظل الشرح المحلي متاحًا عند تعذّر الخدمة. يُرسل النص المعروض إلى OpenRouter ومزوّد النموذج عند الطلب فقط. تجنّب مشاركة أرقام سرية. لا يُضاف رد المساعد إلى تقرير الحسابات. راجع الأرقام في التقرير قبل اعتماد الاستنتاج.</p>
+<p>يطلب التطبيق التفسير من نماذج مجانية فقط بسقف سعر صفري. إذا كان الرد فارغًا أو ناقصًا أو تعذّر الاتصال، يرسل التطبيق الملخص نفسه تلقائيًا إلى نموذج مجاني مختلف. الحد الأقصى ثلاث محاولات إجمالًا، وقد تُحتسب كل محاولة من حصتك المجانية. تعرض النافذة اسم النموذج ورقم المحاولة. يتوقف التبديل عند رفض المفتاح أو نفاد الحصة أو الإبلاغ عن تكلفة. قد تتغير النماذج وحصص الاستخدام، ويظل الشرح المحلي متاحًا عند تعذّر الخدمة. يُرسل النص المعروض إلى OpenRouter ومزوّد النموذج عند الطلب فقط. تجنّب مشاركة أرقام سرية. لا يُضاف رد المساعد إلى تقرير الحسابات. راجع الأرقام في التقرير قبل اعتماد الاستنتاج.</p>
 <p>عند مشاركة المجلد يحصل المستلم على الشرح المحلي تلقائيًا. لكل مستخدم مفتاحه الخاص إذا أراد التفسير الخارجي.</p>
 <h2 id="ابدأ-من-هنا">ابدأ من هنا</h2>
 <p>افتح المجلد الذي يحتوي على <code>EngineeringDecisionLab.m</code> في MATLAB وشغّل اسم الدالة. اترك مجلدَي <code>+edl</code> و<code>models</code> في مكانيهما. يستهدف الكود إصدار R2022b أو أحدث. نستخدم أدوات الأمثلية الاختيارية إذا وجدها، وله طرق بديلة في MATLAB الأساسي.</p>

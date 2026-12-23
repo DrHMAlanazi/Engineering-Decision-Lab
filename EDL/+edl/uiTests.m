@@ -7,7 +7,37 @@ native=~exist('OCTAVE_VERSION','builtin');
 assert(numel(u.pages)==7 && numel(u.picker.Items)==15);
 for i=1:7,u.tabs.SelectedTab=u.pages{i};drawnow;end
 assert(isempty(u.last())&&strcmp(u.exportButton.Enable,'off'));
+assert(strcmp(u.home.panel.Visible,'on')&&strcmp(u.home.resume.Enable,'off'));
+assert(isempty(u.fields.title.Value)&&numel(u.home.cards)==15);
+u.home.start();assert(strcmp(u.home.choices.Visible,'on'));u.home.home();
+h=u.home.cards{1};cb=h.ButtonPushedFcn;cb(h,[]);
+assert(strcmp(u.home.panel.Visible,'off')&&~isempty(u.fields.title.Value));
+u.goHome();assert(strcmp(u.home.resume.Enable,'on'));u.resume();
 assert(strcmp(u.explainButton.Enable,'off'));
+%% A custom linear study is entered from an empty form and restored after a JSON round trip.
+[w,a]=u.start('linear');guardW=onCleanup(@()discardEditor(w));
+assert(isempty(a.coefX.Value)&&isempty(a.coefY.Value)&&isempty(a.planX.Value));
+a.title.Value='Synthetic two-variable study';
+a.names.Data={'A','0','';'B','0',''};
+a.coefX.Value='3';a.coefY.Value='2';a.sense.Value='max';
+a.constraints.Data={'Hours','1','1','<=','6','';'Parts','2','1','<=','9','10'};
+a.planX.Value='4';a.planY.Value='2';
+for k=1:6,a.next();end
+assert(a.step()==7&&size(a.vertices.Data,1)==4);
+[m,r]=a.solve();assert(r.bestScore==15&&~r.planFeasible&&r.alternate.planFeasible&&r.delta==1);
+a.accept();o=u.last();assert(abs(o.result.objective-15)<1e-7&&isfield(o,'corners'));
+assert(~isempty(o.corners.alternate)&&~isempty(u.details.Value));
+assert(strcmp(u.chart.Value,'Feasible region'));
+selectItem(u.chart,'Revised region');
+[~,shared]=edl.interpret(o);assert(contains(shared,'+1')&&~contains(shared,m.title));
+assert(isfile(fullfile(u.export(tmp),'report.html')));
+saved=edl.model(edl.encode(m));u.load(saved);[w2,a2]=u.reopen();
+guardW2=onCleanup(@()discardEditor(w2));
+[~,r2]=a2.solve();assert(isequal(r2.scores,r.scores)&&r2.alternate.bestScore==16);
+clear guardW2 guardW
+[w3,a3]=edl.newStudy([],false,saved.labStudy);
+guardW3=onCleanup(@()discardEditor(w3));
+a3.coefY.Value='4';[~,r3]=a3.solve();assert(r3.bestScore==24);clear guardW3
 counts=struct('models',0,'studies',0,'redraws',0,'png',0);
 for i=1:15
     selectItem(u.picker,i);
@@ -69,7 +99,7 @@ data{ix,3}=2;editor.table.Data=data;editor.apply([],[]);
 if native,assert(~isvalid(win));end
 q=u.collect();assert(q.constants.repair==1.9&&q.baseline.k==2&&isempty(u.last()));
 selectItem(u.fields.notes,{'EE703';'فحص إعادة الفتح'});
-dest=fullfile(tmp,'user_model.json');u.save(dest);u.new([],[]);q=u.collect();assert(isempty(q.scenarios));
+dest=fullfile(tmp,'user_model.json');u.save(dest);u.new([],[]);assert(strcmp(u.home.choices.Visible,'on'));u.resume();
 u.load(dest);q=u.collect();assert(strcmp(q.notes,['EE703' newline 'فحص إعادة الفتح'])&&q.baseline.k==2);
 u.run('evaluate');counts.studies=counts.studies+1;
 selectItem(u.fields.constants,{'{'});

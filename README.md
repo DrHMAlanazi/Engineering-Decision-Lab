@@ -15,7 +15,7 @@
 
 ## التشغيل
 
-الإصدار الحالي 1.2. احتفظنا باسم المشغّل `EDL_Start_v11.m` للتوافق مع تعليمات المقرر. استخدم الحزمة كاملة أو شغّل الملف المنفرد في مجلد فارغ.
+الإصدار الحالي 1.3. احتفظنا باسم المشغّل `EDL_Start_v11.m` للتوافق مع تعليمات المقرر. استخدم الحزمة كاملة أو شغّل الملف المنفرد في مجلد فارغ.
 
 1. فكّ ضغط الحزمة إن كانت مضغوطة. اجعل **Current Folder** في MATLAB هو المجلد الذي يضم [EDL_Start_v11.m](EDL_Start_v11.m) والمجلد `EDL` جنبًا إلى جنب.
 2. افتح ملف التشغيل واضغط **Run**، أو نفّذ الأمر التالي من **Command Window**.
@@ -29,7 +29,23 @@ EDL_Start_v11
 
 تستهدف الحزمة MATLAB ‏R2022b فأحدث. أُجريت اختبارات الإصدار 1.1 على MATLAB Online ‏R2026b Update 2. يستخدم المحرك MATLAB الأساسي، ويستفيد من `linprog` و`intlinprog` عند توفر Optimization Toolbox. تتطلب الواجهة والاختبارات الرسومية جلسة MATLAB تدعم الرسوم.
 
-## تفسير النتائج في الإصدار 1.2
+## البداية وإنشاء دراسة من الصفر
+
+تفتح شاشة البداية دون اختيار مسألة. اضغط بطاقة من النماذج الخمسة عشر للاطلاع على مدخلاتها، أو اختر **إنشاء جديد**. استخدم **الرئيسية** للعودة إلى البطاقات و**متابعة** لاستئناف عملك في الجلسة. افتح **دليل المراحل** للاطلاع على مسار المقرر.
+
+### برمجة خطية بمتغيّرين
+
+1. اختر **إنشاء مسألة خطية** واكتب عنوانها ووحدات الدراسة. سمِّ المتغيرين وحدد حدودهما. اترك الحد الأعلى فارغًا إذا كان يتحدد بقيود الموارد وحدها.
+2. اختر التعظيم أو التصغير وأدخل معامل كل متغير في دالة الهدف. يقبل هذا المسار قيمًا كسرية.
+3. أدخل صفًا لكل مورد أو قيد. ضع المعاملين بالترتيب نفسه، ثم العلاقة والطرف الأيمن. لتغيير مورد واحد اكتب الحد البديل في صفه فقط.
+4. أدخل قيم الخطة التي تريد اختبارها، أو اتركهما فارغتين. احسب الحل وراجع نقاط تقاطع الحدود التي تجتاز كل القيود، وقيمة الهدف عند كل نقطة. افحص استهلاك الموارد قبل اعتماد خطة ذات قيمة أعلى.
+5. افتح الدراسة في المختبر لحفظ النموذج أو تصدير التقرير. يعرض تبويب التحليل حدود المنطقة الممكنة والحل الأمثل والخطة المقترحة. اختر Feasible region للأصل وRevised region للبديل. يعيد **تعديل المسألة** فتح المدخلات الموجّهة. إذا عدّلت صياغة النموذج يدويًا في المحرر العام، يتوقف عرض التحليل الهندسي السابق منعًا لإظهار نتائج قديمة.
+
+### دراسة هندسية عامة
+
+اختر **إنشاء دراسة عامة** لبناء المعادلات أو دراسة المحاكاة. حدّد القرار والثوابت والمقاييس، ثم راجع الصياغة وانقلها إلى المختبر. استخدم تبويب التحقق لمقارنة حالة بسيطة بحساب يدوي، وتبويب التجارب لتغيير افتراض واحد في كل مرة. تتوفر الأمثلية عند حاجتك إلى البحث عن بديل أفضل.
+
+## تفسير النتائج في الإصدار 1.3
 
 بعد إكمال الدراسة افتح **النتائج** ثم **تفسير النتائج**. جرّب الأمثلية في النموذج 01. يوضح الشرح سبب اجتياز فنيَّين حد التوافر في اليوم الأول، ومدى قرب النتيجة من الحد عند تغيير الأفق إلى الاستقرار. تُغلق نافذة التفسير عند تغيير المدخلات أو تشغيل دراسة أخرى.
 
@@ -37,7 +53,7 @@ EDL_Start_v11
 - **OpenRouter** خيار إضافي. راجع الملخص المعروض ثم اضغط **إرسال وطلب التفسير**. عند أول استخدام أدخل [مفتاحك الشخصي](https://openrouter.ai/settings/keys) في نافذة خزنة MATLAB. يتيح زر **إدخال المفتاح أو تغييره** استبداله. يُحفظ المفتاح باسم `EDL_OPENROUTER_API_KEY` في خزنة حسابك على MATLAB Online أو في خزنة جهازك بدءًا من R2024a. للإصدارات الأقدم يمكن إعداد متغير البيئة `OPENROUTER_API_KEY` خارج المشروع. لا تضع المفتاح في ملفات المشروع أو سجل الأوامر.
 - **MATLAB Copilot** يجهّز النص لتنسخه إلى **Copilot Chat** في حساب يدعم الخدمة. إذا تعذّر النسخ التلقائي، حدّد النص وانسخه يدويًا.
 
-تستخدم طلبات OpenRouter مسار [النماذج المجانية فقط](https://openrouter.ai/openrouter/free) بسقف سعر صفري. قد تتغير النماذج وحصص الاستخدام، ويظل الشرح المحلي متاحًا عند تعذّر الخدمة. يُرسل النص المعروض إلى OpenRouter ومزوّد النموذج عند الطلب فقط. تجنّب مشاركة أرقام سرية. لا يُضاف رد المساعد إلى تقرير الحسابات. راجع الأرقام في التقرير قبل اعتماد الاستنتاج.
+يطلب التطبيق التفسير من نماذج مجانية فقط بسقف سعر صفري. إذا كان الرد فارغًا أو ناقصًا أو تعذّر الاتصال، يرسل التطبيق الملخص نفسه تلقائيًا إلى نموذج مجاني مختلف. الحد الأقصى ثلاث محاولات إجمالًا، وقد تُحتسب كل محاولة من حصتك المجانية. تعرض النافذة اسم النموذج ورقم المحاولة. يتوقف التبديل عند رفض المفتاح أو نفاد الحصة أو الإبلاغ عن تكلفة. قد تتغير النماذج وحصص الاستخدام، ويظل الشرح المحلي متاحًا عند تعذّر الخدمة. يُرسل النص المعروض إلى OpenRouter ومزوّد النموذج عند الطلب فقط. تجنّب مشاركة أرقام سرية. لا يُضاف رد المساعد إلى تقرير الحسابات. راجع الأرقام في التقرير قبل اعتماد الاستنتاج.
 
 عند مشاركة المجلد يحصل المستلم على الشرح المحلي تلقائيًا. لكل مستخدم مفتاحه الخاص إذا أراد التفسير الخارجي.
 
@@ -70,7 +86,7 @@ EDL_Start_v11
 | الطلب أو التوليد العشوائي | 02 و12 |
 | توزيع الأحمال والبرمجة الخطية والمختلطة | 05 و10 و11 |
 | مقارنة منحنيات شحن محددة | 07 إلى 09 |
-| معادلة جديدة بقرار واحد | 14 أو زر **جديد** |
+| معادلة جديدة بقرار واحد | **إنشاء جديد** ثم **إنشاء دراسة عامة** |
 
 - في **النموذج** افتح **جدول القيم والحدود** لتعديل الثوابت والقرار الأساسي وحدوده. اضغط **تطبيق** وراجع السيناريوهات المحفوظة بصورة منفصلة. عند تغيير عدد الأجهزة `D` حدّث سقف الحالة `down` ومجال الفنيين `k` والبدائل ذات الصلة.
 - في **المحاكاة** اترك `matrix` و`events` فارغتين للمعادلات المباشرة. استخدم مصفوفة انتقال للخطوات المتقطعة أو أحداثًا لتغيرات الحالة الزمنية. وحّد وحدات الزمن يدويًا. في النموذج 01 يُقاس `repair` بالساعات ويُقاس معدل الإصلاح بعدد الإصلاحات لكل ساعة.
@@ -161,10 +177,10 @@ First semester of the 2026–2027 academic year
 Engineering Decision Lab is an Arabic-language MATLAB app and a callable simulation and optimization library. Its 15 examples cover maintenance, queues, Markov models, energy, charging profiles, inventory and resource allocation.
 
 1. Extract the package and set **Current Folder** to the directory containing `EDL_Start_v11.m` and `EDL`. Keep the hidden version marker in place.
-2. Run `EDL_Start_v11`. Select model 01 and press **الأمثلية** (Optimize). For a mean availability target of 80%, the default model selects two technicians over the first 24 hours and three in steady state.
+2. Run `EDL_Start_v11`. No example opens automatically. Choose **إنشاء جديد** for a guided two-variable linear program or a general study. To try an example, select model 01 and press **الأمثلية** (Optimize). For a mean availability target of 80%, the selected model selects two technicians over the first 24 hours and three in steady state.
 3. Open **التحليل** (Analysis) to select a plot, then **تصدير النتيجة** (Export result) to save the report, chart and data.
 4. Run `EDL_Start_v11(false); RunTests(false)` for numerical checks or `EDL_Start_v11('test')` for MATLAB GUI and graphics checks followed by launch.
 
 MATLAB R2022b or later is the target. Optimization Toolbox is optional. The examples are educational and require independent validation before field use.
 
-**Result interpretation in 1.2.** Select **تفسير النتائج** on the Results tab for an offline Arabic explanation. The optional OpenRouter tab previews the text before sending it through `openrouter/free` with zero price caps. Each user supplies a personal key through the MATLAB vault (R2024a or newer) or the `OPENROUTER_API_KEY` environment variable. The Copilot tab prepares a prompt for manual use in Copilot Chat. The numerical tests exercise simulated responses without using any credentials.
+**Result interpretation in 1.3.** Select **تفسير النتائج** on the Results tab for an offline Arabic explanation. The optional OpenRouter tab previews the text before sending it to free models with zero price caps. Empty or truncated replies and temporary failures trigger an automatic switch to another free model, up to three attempts in total. Each request may count against the free quota. Each user supplies a personal key through the MATLAB vault (R2024a or newer) or the `OPENROUTER_API_KEY` environment variable. The Copilot tab prepares a prompt for manual use in Copilot Chat. The numerical tests exercise simulated responses without using any credentials.

@@ -14,16 +14,18 @@ f=uifigure('Name','Engineering Decision Lab   |   EE703','Visible','off',...
 %% Keep controls readable when the browser gives the app a small viewport.
 canvas=uipanel(f,'BorderType','none','BackgroundColor',pale,'Scrollable','off');
 fitCanvas([],[]);f.SizeChangedFcn=@fitCanvas;
-root=uigridlayout(canvas,[4 1],'RowHeight',{50,40,'1x',32},'BackgroundColor',pale,...
+studio=uipanel(canvas,'Units','normalized','Position',[0 0 1 1],'BorderType','none','Visible','off');
+root=uigridlayout(studio,[4 1],'RowHeight',{50,40,'1x',32},'BackgroundColor',pale,...
     'Padding',[14 10 14 10],'RowSpacing',7);
 head=uigridlayout(root,[1 3],'ColumnWidth',{245,'1x',155},'BackgroundColor',ink,'Padding',[14 5 14 5]);
 label(head,'ENGINEERING  /  DECISION LAB',15,white);
 caption=label(head,'',17,white);caption.HorizontalAlignment='center';
-tag=label(head,'EE703    •    MATLAB',14,[.51 .88 .8]);tag.HorizontalAlignment='right';
-tools=uigridlayout(root,[1 7],'ColumnWidth',{'1x',78,84,85,110,105,118},'Padding',[0 0 0 0],'BackgroundColor',pale);
+button(head,'الرئيسية',@showHome,teal);
+tools=uigridlayout(root,[1 8],'ColumnWidth',{'1x',72,86,73,100,103,97,112},'Padding',[0 0 0 0],'BackgroundColor',pale);
 pick=uidropdown(tools,'Items',names,'ItemsData',1:numel(names),'Value',1,'ValueChangedFcn',@choose);
 button(tools,'جديد',@newModel,ink);button(tools,'استيراد',@openFile,ink);
 button(tools,'حفظ',@saveFile,ink);
+reopen=button(tools,'تعديل المسألة',@reopenLinear,ink);reopen.Enable='off';
 button(tools,'تقييم ثابت',@(~,~)runStudy('evaluate'),teal);
 button(tools,'الأمثلية',@(~,~)runStudy('optimize'),teal);
 exportTop=button(tools,'تصدير النتيجة',@saveReport,ink);
@@ -114,7 +116,9 @@ details=span(uitextarea(g,'Editable','off','FontSize',14),2,[1 4]);
 plain={'description','units','laws','assumptions','notes','validation'};
 objects={'variables','constants','baseline','random','metrics','states','events','matrix','stopping','references','scenarios','constraints','search','chance'};
 singles={'title','objective','objective2','sense','sense2','horizon'};
-populate(edl.model(paths{1}));
+%% The gallery owns startup. Examples enter the workspace only after a selection.
+wizard=[];explainButton.Enable='off';exportTop.Enable='off';exportBottom.Enable='off';
+gallery=edl.gallery(canvas,names,@example,@beginStudy,@openFile,@returnToStudy);
 f.CloseRequestFcn=@closeApp;
 api=struct('collect',@collect,'run',@runStudy,'load',@loadCustom,'last',@getLast,'axes',ax);
 api.fields=fields;api.metric=metric;api.chart=chart;api.tabs=tabs;api.pages=pages;
@@ -122,6 +126,8 @@ api.picker=pick;api.param=param;api.grid=gridVals;api.paired=pairBox;
 api.save=@writeModel;api.export=@writeReport;api.preview=@preview;api.warm=@warmDesign;
 api.explainButton=explainButton;api.explain=@explainResult;
 api.new=@newModel;api.edit=@editValues;api.details=details;api.exportButton=exportTop;
+api.home=gallery;api.start=@beginStudy;api.goHome=@showHome;api.resume=@returnToStudy;
+api.acceptLinear=@acceptLinear;api.acceptCourse=@acceptCourse;api.reopen=@reopenLinear;
 f.UserData=api;
 if show,f.Visible='on';end
 
@@ -130,6 +136,9 @@ if show,f.Visible='on';end
         canvas.Position=[1 1 max(1080,dims(3)-2) max(690,dims(4)-2)];
     end
     function closeApp(~,~)
+        if ~isempty(wizard)&&isgraphics(wizard)
+            figure(wizard);return
+        end
         if mayDiscard(),closeExplanation();delete(f);end
     end
     function closeExplanation()
@@ -162,6 +171,7 @@ if show,f.Visible='on';end
     function populate(m)
         [~,serializable]=edl.encode(m);
         current=m;pairBox.Value=m.paired;
+        reopen.Enable=onOff(isfield(m,'labStudy'));
         for a=1:numel(plain),k=plain{a};fields.(k).Value=linesOf(m.(k));end
         for a=1:numel(objects)
             k=objects{a};
@@ -180,6 +190,7 @@ if show,f.Visible='on';end
         end
         updateActions();
         caption.Text=m.title;tabs.SelectedTab=pages{1};dirty=false;resetOutput();
+        returnToStudy([],[]);
         status.Text='عدّل النموذج أو شغّل التقييم والأمثلية مباشرة. راجع الوحدات والافتراضات قبل اعتماد أي قرار.';
     end
     function m=collect()
@@ -200,6 +211,10 @@ if show,f.Visible='on';end
         m=edl.model(m);
     end
     function changed(~,~)
+        %% A direct change can invalidate the saved geometry and candidate.
+        if isfield(current,'labStudy')
+            current=rmfield(current,'labStudy');reopen.Enable='off';
+        end
         dirty=true;caption.Text=fields.title.Value;resetOutput();updateActions();
         status.Text='تغيّر النموذج. أعد التشغيل لتحديث النتائج.';
     end
@@ -237,10 +252,55 @@ if show,f.Visible='on';end
             pick.Value=oldIndex;warn(ex);
         end
     end
-    function newModel(~,~)
+    function showHome(varargin)
+        closeExplanation();studio.Visible='off';gallery.home();
+        gallery.resume.Enable=onOff(~isempty(current));gallery.panel.Visible='on';
+    end
+    function returnToStudy(varargin)
+        if isempty(current),return;end
+        gallery.panel.Visible='off';studio.Visible='on';
+    end
+    function example(index)
         if ~mayDiscard(),return;end
-        q=edl.model(14);q.title='نموذج جديد';q.description='';q.laws='';q.assumptions='';q.validation='';q.scenarios=[];q.units='';
-        loadCustom(q);dirty=true;
+        pick.Value=index;oldIndex=index;populate(edl.model(paths{index}));
+    end
+    function newModel(~,~)
+        showHome();gallery.start();
+    end
+    function [window,controller]=beginStudy(kind)
+        window=[];controller=[];
+        if ~isempty(wizard)&&isgraphics(wizard)
+            window=wizard;controller=wizard.UserData;
+            if show,figure(wizard);end
+            return
+        end
+        if ~mayDiscard(),return;end
+        switch kind
+            case 'linear'
+                [window,controller]=edl.newStudy(@acceptLinear,show);
+            case 'course'
+                [window,controller]=edl.courseStudy(@acceptCourse,show);
+        end
+        wizard=window;
+    end
+    function [window,controller]=reopenLinear(varargin)
+        window=[];controller=[];
+        if ~isfield(current,'labStudy'),return;end
+        if ~isempty(wizard)&&isgraphics(wizard)
+            if show,figure(wizard);end
+            return
+        end
+        [window,controller]=edl.newStudy(@acceptLinear,show,current.labStudy);
+        wizard=window;
+    end
+    function acceptCourse(m)
+        loadCustom(m);dirty=true;
+        status.Text='تم إعداد الدراسة. راجع النموذج ثم اختر التقييم أو الأمثلية.';
+    end
+    function acceptLinear(m,r)
+        assert(r.feasible&&r.bounded,'تعذّر نقل المسألة للحل.');
+        loadCustom(m);dirty=true;
+        runStudy('optimize');
     end
     function openFile(~,~)
         if ~mayDiscard(),return;end
@@ -278,6 +338,7 @@ if show,f.Visible='on';end
                     mm.baseline.(xn{ii})=data{jj,3};
                     mm.variables.(xn{ii})={data{jj,4},data{jj,5},data{jj,2}};
                 end
+                if isfield(mm,'labStudy'),mm=rmfield(mm,'labStudy');end
                 populate(edl.model(mm));dirty=true;delete(window);status.Text='طُبقت القيم. احفظ التعديلات أو أعد التشغيل.';
             catch problem,if show,uialert(window,problem.message,'Check values');else,rethrow(problem);end,end
         end

@@ -12,6 +12,13 @@ end
 legend(ax,'off');cla(ax,'reset');hold(ax,'on');
 teal=[.02 .46 .42];blue=[.14 .32 .55];gold=[.83 .38 .08];
 switch mode
+    case {'Feasible region','Revised region'}
+        [x,y,best,plan,label]=polygonData(o,mode);
+        if numel(x)>3,fill(ax,x,y,[.82 .96 .94],'EdgeColor','none','HandleVisibility','off');end
+        plot(ax,x,y,'-o','Color',teal,'LineWidth',1.8,'DisplayName','Boundary');
+        plot(ax,best(1),best(2),'o','Color',blue,'MarkerFaceColor',blue,'MarkerSize',10,'DisplayName','Optimum');
+        if ~isempty(plan),plot(ax,plan(1),plan(2),'x','LineWidth',2,'Color',gold,'MarkerSize',13,'DisplayName','Plan');end
+        legend(ax,'show','Location','best');xlabel(ax,'x');k='y';axis(ax,'padded');
     case {'Means','Difference'}
         n=numel(o.rows);v=zeros(n,3);
         for j=1:n
@@ -96,6 +103,10 @@ g.setFont(java.awt.Font('SansSerif',0,20));
 refs=[];refNames={};refColors={};names={};labels={};ci=[];edges=[];ok=[];connect=false;
 colors={teal,blue,rgb('843DC7'),rgb('C63969'),rgb('2D8512'),gold};
 switch mode
+    case {'Feasible region','Revised region'}
+        [x,y,best,plan,title]=polygonData(o,mode);k='y';xl='x';
+        names={'Boundary','Optimum'};colors={teal,blue,gold};
+        if ~isempty(plan),names{end+1}='Plan';end
     case {'Means','Difference'}
         x=1:numel(o.rows);labels={o.rows.name};xl='Scenario';field='intervals';title='Scenario means and confidence intervals';
         if strcmp(mode,'Difference')
@@ -145,7 +156,9 @@ if isempty(ok),ok=true(1,numel(x));end
 if any(~ok),names={'o  Feasible','x  Rejected'};colors={teal,gold};end
 %% Use the full extents, including error limits, targets and bar baselines.
 extents=[y(:);ci(:);refs(:)];if ~isempty(edges),extents(end+1)=0;end
-[xb,xt]=chartScale([x(:);edges(:)],7);[yb,yt]=chartScale(extents,5);
+region=any(strcmp(mode,{'Feasible region','Revised region'}));extra=[];
+if region&&~isempty(plan),extra=plan(1);extents(end+1)=plan(2);end
+[xb,xt]=chartScale([x(:);edges(:);extra],7);[yb,yt]=chartScale(extents,5);
 if ~isempty(labels),xb=[.5 numel(x)+.5];xt=x;end
 if numel(labels)>8,labels={};xt=unique(round(linspace(1,numel(x),8)));xl='Scenario index';end
 px=@(z)round(L+(R-L)*(z-xb(1))/diff(xb));py=@(z)round(B-(B-T)*(z-yb(1))/diff(yb));
@@ -173,7 +186,18 @@ for i=1:numel(refs)
 end
 %% Preserve the sequence of observations and break lines at rejected inputs.
 X=px(x);Y=py(y);
-if ~isempty(edges)
+if region
+    if numel(X)>3
+        g.setColor(rgb('D3F0EA'));g.fillPolygon(int32(X),int32(Y),numel(X));
+    end
+    g.setColor(teal);g.drawPolyline(int32(X),int32(Y),numel(X));
+    for i=1:numel(X)-1,g.fillOval(X(i)-5,Y(i)-5,10,10);end
+    u=px(best(1));v=py(best(2));g.setColor(blue);g.fillOval(u-10,v-10,20,20);
+    if ~isempty(plan)
+        u=px(plan(1));v=py(plan(2));g.setColor(gold);g.setStroke(java.awt.BasicStroke(single(4)));
+        g.drawLine(u-12,v-12,u+12,v+12);g.drawLine(u-12,v+12,u+12,v-12);
+    end
+elseif ~isempty(edges)
     g.setColor(teal);base=py(0);e=px(edges);
     for i=find(y~=0),g.fillRect(e(i),min(base,Y(i)),max(1,e(i+1)-e(i)-2),max(1,abs(base-Y(i))));end
     g.setColor(ink);g.drawLine(L,base,R,base);
@@ -224,4 +248,15 @@ end
 function chartText(g,s,x,y,alignment)
 fm=g.getFontMetrics();x=x-alignment*double(fm.stringWidth(s));
 g.drawString(char(s),int32(round(x)),int32(round(y)));
+end
+
+function [x,y,best,plan,label]=polygonData(o,mode)
+%% Sort the verified vertices around their centroid for the convex boundary.
+q=o.corners;if strcmp(mode,'Revised region'),q=q.alternate;end
+v=q.vertices;d=v-mean(v,1);[~,idx]=sort(atan2(d(:,2),d(:,1)));
+idx=[idx;idx(1)];x=v(idx,1).';y=v(idx,2).';best=q.bestPoint;plan=o.model.labStudy.plan;
+label=sprintf('%s   /   Z = %.7g',mode,q.bestScore);
+if ~isempty(plan)
+    if q.planFeasible,label=[label '   /   plan feasible'];else,label=[label '   /   plan rejected'];end
+end
 end

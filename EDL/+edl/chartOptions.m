@@ -24,4 +24,11 @@ elseif strcmp(action,'optimize')&&any(strcmp(modes,'Alternatives'))&&...
         (~isempty(o.model.events)||o.result.run.n==1||strcmp(o.model.horizon,'steady'))
     preferred='Alternatives';
 end
+if isfield(o,'corners')&&o.corners.regionBounded&&~isempty(o.corners.vertices)
+    preferred='Feasible region';modes=[{preferred} modes];
+    other=o.corners.alternate;
+    if ~isempty(other)&&other.regionBounded&&~isempty(other.vertices)
+        modes{end+1}='Revised region';
+    end
+end
 end

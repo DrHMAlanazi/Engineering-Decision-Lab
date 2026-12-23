@@ -40,6 +40,14 @@ if strcmp(action,'optimize')
 else
     o.status='Fixed decision. No search performed.';
 end
+if strcmp(action,'optimize')&&isfield(m,'labStudy')
+    spec=m.labStudy;
+    shape=edl.cornerStudy(spec.names,spec.coef,spec.sense,reshape(spec.A,numel(spec.b),2),spec.ops,...
+        spec.b,spec.lb,spec.ub,spec.plan,spec.altB);
+    if shape.feasible&&shape.bounded&&abs(shape.bestScore-o.result.objective)<=1e-6*max(1,abs(shape.bestScore))
+        o.corners=shape;
+    end
+end
 o.seconds=toc(t);
 end
 
