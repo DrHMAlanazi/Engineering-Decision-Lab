@@ -1,6 +1,6 @@
 # مختبر القرار الهندسي | Engineering Decision Lab
 
-[MATLAB Central File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185618-engineering-decision-lab) · [Open in MATLAB Online](https://matlab.mathworks.com/open/fileexchange/v1?id=185618)
+[MATLAB Central File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185618-engineering-decision-lab)
 
 **مشروع مقرر EE703**  
 جامعة الملك عبدالعزيز، كلية الهندسة، قسم الهندسة الكهربائية وهندسة الحاسبات  
