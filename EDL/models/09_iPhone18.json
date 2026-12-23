@@ -1,0 +1,103 @@
+{
+  "title": "مقارنة الشحن السلكي · iPhone 18 Pro Max",
+  "description": "اختر أقل زمن مقدّر للانتقال بين مستويي شحن داخل المجال من 20٪ إلى 80٪.",
+  "variables": {
+    "profile": [
+      1,
+      3,
+      "int"
+    ]
+  },
+  "constants": {
+    "soc_start": 0.2,
+    "soc_target": 0.8
+  },
+  "random": {},
+  "states": {},
+  "events": [],
+  "matrix": [],
+  "initial": 0,
+  "steps": 24,
+  "duration": 24,
+  "warmup": 0,
+  "runs": 2000,
+  "confidence": 0.95,
+  "precision": 0.005,
+  "seed": 703,
+  "metrics": {
+    "charge_min": "((min(soc_target,0.5)-min(soc_start,0.5))*(25*(profile==1)+10*(profile==2)+10*(profile==3))+(max(soc_target,0.5)-max(soc_start,0.5))*(25*(profile==1)+14*(profile==2)+15*(profile==3)))/0.3",
+    "adapter_w": "(20*(profile==1)+40*(profile==2)+140*(profile==3))",
+    "initial_v": "(9*(profile==1)+18*(profile==2)+15*(profile==3))"
+  },
+  "objective": "charge_min",
+  "constraints": [
+    "soc_start>=0.2",
+    "soc_target<=0.8",
+    "soc_target-soc_start>=0.001"
+  ],
+  "sense": "min",
+  "label1": "زمن الشحن بالدقائق",
+  "source": "https://github.com/DrHMAlanazi/ee703-output/blob/main/charging.js",
+  "sourceLinks": [
+    "https://www.chargerlab.com/charging-review-of-iphone-18-pro-max/",
+    "https://www.apple.com/iphone-18-pro/specs/"
+  ],
+  "profileData": [
+    [
+      20,
+      9,
+      16,
+      41,
+      66
+    ],
+    [
+      40,
+      18,
+      5,
+      15,
+      29
+    ],
+    [
+      140,
+      15,
+      7,
+      17,
+      32
+    ]
+  ],
+  "profileColumns": [
+    "W",
+    "V",
+    "t20_min",
+    "t50_min",
+    "t80_min"
+  ],
+  "domain": "نمذجة تجريبية لأجهزة إلكترونية",
+  "assumptions": "المقارنة بين شواحن الهاتف نفسه داخل دورة شحن متصلة. قد يختلف وقت جلسة تبدأ عند 20٪. نُقلت أوقات الوصول إلى ٢٠٪ و٥٠٪ و٨٠٪ من منحنى كل شاحن على حدة. في ملخّص المصدر أرقام متباينة للشحن الكامل فاستُبعدت. الجهاز المختبر نسخة السوق الصينية.",
+  "units": "نسبة الشحن كسر عشري من 0.20 إلى 0.80، الزمن بالدقائق، القدرة الاسمية بالواط والجهد الابتدائي بالفولت.",
+  "laws": "نحسب زمن كل جزء بالتناسب الخطي داخل النطاقين 20–50٪ و50–80٪ ثم نجمع الزمنين. رقم البديل يحدد ملف الشاحن كاملًا.",
+  "validation": "زمن البديل الأول من 20٪ إلى 80٪ يساوي 66 − 16 = 50 دقيقة. سجّل شاحن آبل الديناميكي أقصر زمن. يدعم قدرة قصوى ٦٠ واط وجهدًا متغيّرًا. الفارق عن شاحن ١٤٠ واط دقيقة واحدة فقط. بيانات من المستودع تتطلب قياسًا مستقلًا للتعميم.",
+  "baseline": {
+    "profile": 1
+  },
+  "scenarios": [
+    {
+      "name": "20 W · 9 V",
+      "values": {
+        "profile": 1
+      }
+    },
+    {
+      "name": "40 W Dynamic · 18 V",
+      "values": {
+        "profile": 2
+      }
+    },
+    {
+      "name": "140 W · 15 V",
+      "values": {
+        "profile": 3
+      }
+    }
+  ]
+}

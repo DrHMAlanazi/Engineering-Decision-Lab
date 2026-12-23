@@ -1,0 +1,91 @@
+{
+  "title": "مقارنة الشحن السلكي · iPhone 16 Pro",
+  "description": "اختر أقل زمن مقدّر للانتقال بين مستويي شحن داخل المجال من 20٪ إلى 80٪.",
+  "variables": {
+    "profile": [
+      1,
+      2,
+      "int"
+    ]
+  },
+  "constants": {
+    "soc_start": 0.2,
+    "soc_target": 0.8
+  },
+  "random": {},
+  "states": {},
+  "events": [],
+  "matrix": [],
+  "initial": 0,
+  "steps": 24,
+  "duration": 24,
+  "warmup": 0,
+  "runs": 2000,
+  "confidence": 0.95,
+  "precision": 0.005,
+  "seed": 703,
+  "metrics": {
+    "charge_min": "((min(soc_target,0.5)-min(soc_start,0.5))*(18*(profile==1)+18*(profile==2))+(max(soc_target,0.5)-max(soc_start,0.5))*(30*(profile==1)+32*(profile==2)))/0.3",
+    "adapter_w": "(35*(profile==1)+40*(profile==2))",
+    "initial_v": "(15*(profile==1)+15*(profile==2))"
+  },
+  "objective": "charge_min",
+  "constraints": [
+    "soc_start>=0.2",
+    "soc_target<=0.8",
+    "soc_target-soc_start>=0.001"
+  ],
+  "sense": "min",
+  "label1": "زمن الشحن بالدقائق",
+  "source": "https://github.com/DrHMAlanazi/ee703-output/blob/main/charging.js",
+  "sourceLinks": [
+    "https://www.chargerlab.com/charging-review-of-iphone-16-pro/",
+    "https://www.chongdiantou.com/archives/1772622687394.html",
+    "https://www.chargerlab.com/comparative-test-of-iphone-16-pro-with-apple-chargers-at-different-power/"
+  ],
+  "profileData": [
+    [
+      35,
+      15,
+      9,
+      27,
+      57
+    ],
+    [
+      40,
+      15,
+      9,
+      27,
+      59
+    ]
+  ],
+  "profileColumns": [
+    "W",
+    "V",
+    "t20_min",
+    "t50_min",
+    "t80_min"
+  ],
+  "domain": "نمذجة تجريبية لأجهزة إلكترونية",
+  "assumptions": "المقارنة بين شواحن الهاتف نفسه داخل دورة شحن متصلة. قد يختلف وقت جلسة تبدأ عند 20٪. قُرئ وقت بلوغ ٢٠٪ لشاحن ٣٥ واط من الرسم تقريبًا. أوقات شاحن ٤٠ واط منشورة نصًّا. أُجري الاختباران في عامين مختلفين، وأظهرت مقارنة منفصلة تقارب منحنيات ١٨ إلى ١٤٠ واط.",
+  "units": "نسبة الشحن كسر عشري من 0.20 إلى 0.80، الزمن بالدقائق، القدرة الاسمية بالواط والجهد الابتدائي بالفولت.",
+  "laws": "نحسب زمن كل جزء بالتناسب الخطي داخل النطاقين 20–50٪ و50–80٪ ثم نجمع الزمنين. رقم البديل يحدد ملف الشاحن كاملًا.",
+  "validation": "زمن البديل الأول من 20٪ إلى 80٪ يساوي 57 − 9 = 48 دقيقة. زمن الشحن متقارب. لا يصح الجزم بتفوّق شاحن ٣٥ واط من فرق دقيقتين بين اختبارين منفصلين. بيانات من المستودع تتطلب قياسًا مستقلًا للتعميم.",
+  "baseline": {
+    "profile": 1
+  },
+  "scenarios": [
+    {
+      "name": "35 W · 15 V",
+      "values": {
+        "profile": 1
+      }
+    },
+    {
+      "name": "40 W · 15 V",
+      "values": {
+        "profile": 2
+      }
+    }
+  ]
+}

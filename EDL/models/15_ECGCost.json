@@ -1,0 +1,70 @@
+{
+  "title": "تكلفة الصيانة في الاستقرار · الأسبوع 11",
+  "description": "ما أقل تكلفة متوقعة للساعة مع احتساب تكلفة الفني والأجهزة المعطلة؟",
+  "variables": {
+    "k": [
+      1,
+      3,
+      "int"
+    ]
+  },
+  "constants": {
+    "D": 3,
+    "life": 8,
+    "repair": 2,
+    "wage": 35,
+    "penalty": 180
+  },
+  "random": {},
+  "states": {
+    "down": [
+      0,
+      3
+    ]
+  },
+  "events": [
+    {
+      "name": "Failure",
+      "clock": "rate",
+      "value": "(D-down)/life",
+      "set": {
+        "down": "down+1"
+      }
+    },
+    {
+      "name": "Repair",
+      "clock": "rate",
+      "value": "min(k,down)/repair",
+      "set": {
+        "down": "down-1"
+      }
+    }
+  ],
+  "matrix": [],
+  "initial": 0,
+  "steps": 24,
+  "duration": 24,
+  "warmup": 0,
+  "runs": 2000,
+  "confidence": 0.95,
+  "precision": 0.005,
+  "seed": 70311,
+  "metrics": {
+    "cost": "wage*k+penalty*down",
+    "unavailable": "down",
+    "availability": "1-down/D"
+  },
+  "objective": "cost",
+  "constraints": [],
+  "sense": "min",
+  "label1": "تكلفة الساعة",
+  "horizon": "steady",
+  "baseline": {
+    "k": 1
+  },
+  "assumptions": "تكاليف تعليمية. يُدفع الأجر حتى في فترات الخمول. لا يوجد قيد توافر إضافي.",
+  "units": "الزمن بالساعة والتكلفة بالريال لكل ساعة.",
+  "laws": "التكلفة المتوقعة تساوي أجر الطاقم مضافًا إليه غرامة التعطل مضروبة في متوسط عدد الأجهزة المتوقفة.",
+  "validation": "الفني الواحد يحقق 179.507 ريال لكل ساعة تقريبًا. استخدم ECG_Week11 لمقارنة العينات المقترنة من توزيع الاستقرار مباشرة. المحاكاة الزمنية العامة تبدأ بأجهزة سليمة وتصف اليوم الأول فقط.",
+  "domain": "صيانة التجهيزات الطبية"
+}

@@ -1,0 +1,98 @@
+{
+  "title": "سعة منفذ الشبكة",
+  "description": "اختيار أصغر مخزن مؤقت. معيار الجودة نسبة الوقت دون امتلاء.",
+  "variables": {
+    "capacity": [
+      1,
+      8,
+      "int"
+    ]
+  },
+  "constants": {
+    "arrival": 0.75,
+    "service": 1
+  },
+  "random": {},
+  "states": {
+    "q": [
+      0,
+      8
+    ]
+  },
+  "events": [
+    {
+      "name": "Arrival",
+      "clock": "rate",
+      "value": "arrival*(q<capacity)",
+      "set": {
+        "q": "q+1"
+      }
+    },
+    {
+      "name": "Departure",
+      "clock": "rate",
+      "value": "service*(q>0)",
+      "set": {
+        "q": "q-1"
+      }
+    }
+  ],
+  "matrix": [],
+  "initial": 0,
+  "steps": 24,
+  "duration": 24,
+  "warmup": 0,
+  "runs": 2000,
+  "confidence": 0.95,
+  "precision": 0.005,
+  "seed": 703,
+  "metrics": {
+    "acceptance": "q<capacity",
+    "queue": "q"
+  },
+  "objective": "capacity",
+  "constraints": [
+    "acceptance-0.9"
+  ],
+  "sense": "min",
+  "domain": "شبكات الحاسب والطوابير",
+  "assumptions": "وصول بواسوني وخدمة أسية بخادم واحد. تمثّل السعة العدد الكلي في النظام بما فيه العنصر قيد الخدمة. يبدأ النظام فارغًا. الوصول عند الامتلاء لا يغيّر الحالة.",
+  "units": "وحدة زمن متسقة للمعدلات والمدة. السعة وعدد العناصر بوحدات صحيحة. القبول هنا كسر زمني.",
+  "laws": "تزيد الحالة q بمقدار واحد عند قبول وصول، وتنقص بمقدار واحد عند إتمام خدمة. المخرج acceptance متوسط مؤشر q<capacity، والمخرج queue متوسط عدد العناصر الكلي.",
+  "validation": "لحد 0.90 يلزم 4 أماكن في أول 24 وحدة زمن و5 في الاستقرار. إذا زدت أقصى سعة فعدّل الحد الأعلى للحالة q أيضًا.",
+  "baseline": {
+    "capacity": 2
+  },
+  "scenarios": [
+    {
+      "name": "مكانان",
+      "values": {
+        "capacity": 2
+      }
+    },
+    {
+      "name": "ثلاثة أماكن",
+      "values": {
+        "capacity": 3
+      }
+    },
+    {
+      "name": "أربعة أماكن",
+      "values": {
+        "capacity": 4
+      }
+    },
+    {
+      "name": "خمسة أماكن",
+      "values": {
+        "capacity": 5
+      }
+    },
+    {
+      "name": "ستة أماكن",
+      "values": {
+        "capacity": 6
+      }
+    }
+  ]
+}

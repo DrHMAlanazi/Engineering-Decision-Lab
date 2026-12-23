@@ -1,0 +1,82 @@
+{
+  "title": "توسعة سعة الحوسبة",
+  "description": "تحديد عدد الوحدات المحلية الكاملة وكمية الحوسبة السحابية المرنة لتغطية طلب ثابت بأقل تكلفة.",
+  "variables": {
+    "modules": [
+      0,
+      4,
+      "int"
+    ],
+    "rental": [
+      0,
+      45,
+      "real"
+    ]
+  },
+  "constants": {
+    "demand": 40,
+    "unitSize": 12,
+    "unitCost": 28,
+    "cloudCost": 4
+  },
+  "random": {},
+  "states": {},
+  "events": [],
+  "matrix": [],
+  "initial": 0,
+  "steps": 24,
+  "duration": 24,
+  "warmup": 0,
+  "runs": 2000,
+  "confidence": 0.95,
+  "precision": 0.005,
+  "seed": 703,
+  "metrics": {
+    "cost": "unitCost*modules+cloudCost*rental",
+    "surplus": "unitSize*modules+rental-demand"
+  },
+  "objective": "cost",
+  "constraints": [
+    "unitSize*modules+rental>=demand"
+  ],
+  "sense": "min",
+  "domain": "هندسة الحاسب وتخطيط الموارد",
+  "assumptions": "يُشترى كل خادم كوحدة كاملة، ويمكن استئجار كسر من سعة سحابية. الأداء متكافئ بعد التحويل لوحدة مرجعية. لا تُحتسب تكاليف الشبكة أو زمن الانتظار.",
+  "units": "الخوادم أعداد صحيحة. السعة بوحدة حوسبة معيارية. التكلفة للفترة بوحدة نقدية.",
+  "laws": "نقلّل مجموع التكلفة المحلية والسحابية مع اشتراط ألا تقل السعة الكلية عن الطلب. نوع المتغيرين مختلف والهدف والقيود خطية.",
+  "validation": "عند تثبيت عدد الخوادم من 0 إلى 4 يكون الحد الأدنى للاستئجار max(0,40−12*modules)، والتكاليف 160 و140 و120 و100 و112. الأمثل ثلاثة خوادم وأربع وحدات سحابية.",
+  "baseline": {
+    "modules": 0,
+    "rental": 40
+  },
+  "scenarios": [
+    {
+      "name": "السحابة وحدها",
+      "values": {
+        "modules": 0,
+        "rental": 40
+      }
+    },
+    {
+      "name": "خادمان",
+      "values": {
+        "modules": 2,
+        "rental": 16
+      }
+    },
+    {
+      "name": "ثلاثة خوادم",
+      "values": {
+        "modules": 3,
+        "rental": 4
+      }
+    },
+    {
+      "name": "محلي فقط",
+      "values": {
+        "modules": 4,
+        "rental": 0
+      }
+    }
+  ]
+}

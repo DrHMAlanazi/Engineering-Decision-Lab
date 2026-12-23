@@ -1,0 +1,88 @@
+{
+  "title": "توافر مكوّنين بساعات متنافسة",
+  "description": "مقارنة توافر نظامين يعتمد أحدهما على عمل المكوّنين معًا ويكفي الآخر عمل واحد منهما.",
+  "variables": {},
+  "constants": {
+    "lifeA": 5,
+    "repairA": 2,
+    "scaleB": 8,
+    "repairB": 1.5
+  },
+  "random": {},
+  "states": {
+    "a": [
+      1,
+      1
+    ],
+    "b": [
+      1,
+      1
+    ]
+  },
+  "events": [
+    {
+      "name": "FailA",
+      "clock": "fixed",
+      "value": "lifeA",
+      "shape": 1,
+      "enabled": "a",
+      "set": {
+        "a": "0"
+      }
+    },
+    {
+      "name": "RestoreA",
+      "clock": "fixed",
+      "value": "repairA",
+      "shape": 1,
+      "enabled": "1-a",
+      "set": {
+        "a": "1"
+      }
+    },
+    {
+      "name": "FailB",
+      "clock": "weibull",
+      "value": "scaleB",
+      "shape": 1.5,
+      "enabled": "b",
+      "set": {
+        "b": "0"
+      }
+    },
+    {
+      "name": "RestoreB",
+      "clock": "fixed",
+      "value": "repairB",
+      "shape": 1,
+      "enabled": "1-b",
+      "set": {
+        "b": "1"
+      }
+    }
+  ],
+  "matrix": [],
+  "initial": 0,
+  "steps": 24,
+  "duration": 21,
+  "warmup": 0,
+  "runs": 2000,
+  "confidence": 0.95,
+  "precision": 0.005,
+  "seed": 703,
+  "metrics": {
+    "upA": "a",
+    "upB": "b",
+    "series": "a*b",
+    "parallel": "max(a,b)"
+  },
+  "objective": "parallel",
+  "constraints": [],
+  "sense": "max",
+  "domain": "اعتمادية الأنظمة متعددة المكوّنات",
+  "assumptions": "الحالة 1 تشغيل و0 توقف. المكوّنان يعملان في البداية ويخضعان لإصلاح مستقل مع تجديد العمر. لا تتوقف ساعة مكوّن بسبب حدث يخص الآخر.",
+  "units": "كل الأزمنة بالساعة. مقياس ويبل بالساعة ومعامل شكله 1.5. جميع المخرجات كسور زمنية.",
+  "laws": "فضاء الحالة {0,1}². لكل مكوّن ساعة نشطة واحدة. عند انتهاء أقرب ساعة تتغير حالته وحدها، وتبقى للساعة الأخرى مدتها المتبقية. تشغيل التوالي يتطلب الاثنين وتشغيل التوازي يتطلب واحدًا على الأقل.",
+  "validation": "يتوقف المكوّن الأول عند الساعات 5 و12 و19 ويعود عند 7 و14 و21. متوسط تشغيله على 21 ساعة يساوي 15/21 لكل مسار. تحقق أيضًا من العلاقة series+parallel=upA+upB.",
+  "baseline": {}
+}

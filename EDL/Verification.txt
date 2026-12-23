@@ -1,0 +1,42 @@
+Engineering Decision Lab 1.1 | EE703 | MATLAB Online
+23 December 2026 | R2026b Update 2, build 26.2.0.3468271
+
+Reproduce from the project root with EDL_Start_v11('test').
+The unpacked project was tested by running RunTests(true) from EDL.
+The test folder is temporary and removed automatically.
+
+Native execution log, selected lines
+PASS: callbacks for 15 models, 55 studies, 194 chart selections, 2 native PNG exports.
+PASS: app execution and nonblank chart images verified.
+PASS: MATLAB components, callbacks and native chart export.
+PASS: all selected tests completed in 83.60 seconds.
+
+Coverage
+- Numerical model validation, input and expression checks, clocks and event order,
+  independent analytical references, optimization constraints and repeatability.
+- All seven tabs, evaluation, optimization, traces, scenarios, sensitivity,
+  noise, parameter editing, invalid values, and model save and reload.
+- An exported sweep and deterministic study. Both PNG files contained colored
+  pixels. The suite checked the corresponding sweep and sample CSV files.
+- The ECG sensitivity study produced three CSV files, two FIG files, two PNG
+  files and a PDF. Both PNG files were checked for nonuniform image data.
+
+The original online browser could not render its axes or export them. The
+updated app draws each online chart from the same study data on the server
+using the Java runtime that MATLAB Online supplies. The online plot is a
+static image. Desktop MATLAB uses native axes. The sensitivity study keeps
+the editable FIG files and can write a two-page raster PDF on the server.
+The automatic checks do not operate every native file chooser, inspect each
+pixel visually, or establish compatibility with every MATLAB release.
+
+ECG analytic checks
+At three devices, mean operating time 8 h and mean repair time 2 h, two
+technicians yield 81.079664% over the initial 24 h and 79.681275% in steady
+state. The 80% mean target requires two and three technicians respectively.
+With two technicians the stationary repair limit is 1.9619507978 h.
+The availability target is a mean, not a daily probability guarantee.
+The cost-only model optimizes a different objective.
+
+The 50,000-day experiment is an independent educational model check.
+These results describe simulated systems and do not establish field
+performance, reliability or a staffing recommendation for a hospital.

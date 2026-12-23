@@ -1,0 +1,88 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>Engineering Decision Lab</title><style>body{margin:36px auto;max-width:900px;color:#152f45;padding:0 25px;font:16px/1.7 Arial,sans-serif}header{background:#102f43;color:white;padding:17px 24px;border-radius:10px;letter-spacing:2px}h2{color:#08685e;border-bottom:2px solid #a1d9cd;padding-bottom:6px;break-after:avoid;font-size:21px}p{margin:6px 0;overflow-wrap:anywhere;white-space:pre-wrap}p[dir=ltr]{font:14px/1.55 monospace;background:#f2f6f7;padding:8px;border-left:3px solid #168475}img{max-width:100%;}@media print{body{margin:0}p{break-inside:avoid}}</style><body><header dir="ltr">EDL &nbsp; / &nbsp; ENGINEERING DECISION LAB</header><h2>توافر أجهزة تخطيط القلب</h2>
+<p dir=ltr>optimize    |    0.208 s    |    9.4.0</p>
+<p>الحل أمثل ضمن النموذج ومجال البحث والسماحات العددية.</p>
+<p dir=ltr>Optimal within the model and numerical tolerances</p>
+<p dir=ltr>x = {"k":2}</p>
+<p dir=ltr>objective = 2    |    horizon = window</p>
+<p dir=ltr>decision metrics = {"availability":0.810796643624864,"queue":0.010309362610930791}</p>
+<p dir=ltr>constraint margins = 0.01079664</p>
+<p dir=ltr>steady metrics = {"availability":0.796812749003984,"queue":0.011952191235059827}</p>
+<p>تحقيق الحد في التكرارات الفردية ضمن نافذة القياس  59.850%</p>
+<p>قيد متوسط الأداء يختلف عن اشتراط النجاح في نسبة محددة من التكرارات.</p>
+<h2>مخرجات نافذة القياس والتحقق</h2>
+<p dir=ltr>n = 2000    seed = 704    CI = 95.000%    work = 27804</p>
+<p dir=ltr>availability     mean 0.81281913     [0.809265711, 0.816372549]</p>
+<p dir=ltr>exact = 0.8107966436     |error| = 0.002022</p>
+<p dir=ltr>queue     mean 0.0108195355     [0.00944122228, 0.0121978487]</p>
+<p dir=ltr>exact = 0.01030936261     |error| = 0.0005102</p>
+<p>الفواصل تخص كل متوسط على حدة. الاتفاق العددي مع معادلة لا يثبت مطابقة الواقع.</p>
+<p dir=ltr>Precision and stopping = {"looks":[],"reason":"fixed","metric":"availability","work":0,"finalHalfWidth":0.003553419333479191,"precisionMet":true,"degenerate":false}</p>
+<p dir=ltr>Approximate n for a future run = {"availability":1011,"queue":152}</p>
+<p dir=ltr>Input diagnostics = {"uniform":{"law":"uniform","n":2000,"expected":0.5,"mean":0.5047759325772118,"theoretical_sd":0.2886751345948129,"sd":0.28906947435269028,"D":0.01711225581437653,"KS":0.6015090866947148,"lag":-0.012219888087287912,"test":"Approximate two-sided KS p; lag 1 of source uniforms"}}</p>
+<h2>طريقة الحل وفحص الأمثلية</h2>
+<p dir=ltr>integer / stochastic / enumerate     visited = 3    exhaustive = 1</p>
+<p dir=ltr>The finite decision domain fits the evaluation budget.</p>
+<p dir=ltr>search seed = 703   sample budget per point = 500    search objective = 2</p>
+<p dir=ltr>{"method":"enumerate","objective":2,"feasible":true,"evaluations":3,"seconds":0.029185056686401368}</p>
+<p dir=ltr>Theory for signed minimization = {"curvature":"unclassified","convexProblem":[],"hessian":[],"gradient":[],"active":[],"multipliers":[],"stationarity":[],"complementarity":[],"gapBound":[],"note":"No deterministic quadratic proof available."}</p>
+<p dir=ltr>{"k":1}   f = 1   feasible = 0   {"availability":0.7615434508420649,"queue":0.2110908238349117}</p>
+<p dir=ltr>steady = {"availability":0.7323943661971829,"queue":0.25352112676056379}</p>
+<p dir=ltr>{"k":2}   f = 2   feasible = 1   {"availability":0.810796643624864,"queue":0.010309362610930791}</p>
+<p dir=ltr>steady = {"availability":0.796812749003984,"queue":0.011952191235059827}</p>
+<p dir=ltr>{"k":3}   f = 3   feasible = 1   {"availability":0.8133333292546381,"queue":0}</p>
+<p dir=ltr>steady = {"availability":0.7999999999999998,"queue":0}</p>
+<h2>الحل الرياضي وترتيب الحالات</h2>
+<p dir=ltr>Q = [[-0.375,0.375,0,0],[0.5,-0.75,0.25,0],[0,1,-1.125,0.125],[0,0,1,-1]]</p>
+<p dir=ltr>R = [[1,0],[0.6666666666666667,0],[0.33333333333333339,0],[0,1]]</p>
+<p dir=ltr>metricNames = ["availability","queue"]</p>
+<p dir=ltr>stateNames = ["down"]</p>
+<p dir=ltr>states = [0,1,2,3]</p>
+<p dir=ltr>pi0 = [1,0,0,0]</p>
+<p dir=ltr>piEnd = [0.5099604154645564,0.3824700115202777,0.09561741611579509,0.011952156899373902]</p>
+<p dir=ltr>piWindow = [0.5394676092836879,0.3637640749181454,0.08645895318723757,0.010309362610930791]</p>
+<p dir=ltr>piSteady = [0.5099601593625497,0.38247011952191237,0.09561752988047814,0.011952191235059827]</p>
+<p dir=ltr>estimand = "Mean reward over the measurement window"</p>
+<h2>أول انتقالات المسار الأول</h2>
+<p dir=ltr>{"time":0.46210366611480577,"start":0,"event":"Failure","before":{"down":0},"after":{"down":1},"clocks":[0.46210366611480577,null],"weight":0.019254319421450239}</p>
+<p dir=ltr>{"time":1.7321363610519139,"start":0.46210366611480577,"event":"Repair","before":{"down":1},"after":{"down":0},"clocks":[7.043057703750538,1.2700326949371082],"weight":0.05291802895571284}</p>
+<p dir=ltr>{"time":2.4060909818617457,"start":1.7321363610519139,"event":"Failure","before":{"down":0},"after":{"down":1},"clocks":[0.6739546208098318,null],"weight":0.02808144253374299}</p>
+<p dir=ltr>{"time":5.06553005217041,"start":2.4060909818617457,"event":"Failure","before":{"down":1},"after":{"down":2},"clocks":[2.6594390703086647,5.420028800728154],"weight":0.11080996126286103}</p>
+<p dir=ltr>{"time":6.3058752337792669,"start":5.06553005217041,"event":"Repair","before":{"down":2},"after":{"down":1},"clocks":[14.914977745820334,1.2403451816088567],"weight":0.05168104923370235}</p>
+<p dir=ltr>{"time":6.689294531048146,"start":6.3058752337792669,"event":"Repair","before":{"down":1},"after":{"down":0},"clocks":[18.976829215866304,0.38341929726888016],"weight":0.015975804052869987}</p>
+<p dir=ltr>{"time":6.79203179654659,"start":6.689294531048146,"event":"Failure","before":{"down":0},"after":{"down":1},"clocks":[0.1027372654984441,null],"weight":0.004280719395768499}</p>
+<p dir=ltr>{"time":7.556087341151907,"start":6.79203179654659,"event":"Repair","before":{"down":1},"after":{"down":0},"clocks":[0.871368502391137,0.7640555446053174],"weight":0.031835647691888218}</p>
+<p dir=ltr>{"time":10.08908605774692,"start":7.556087341151907,"event":"Failure","before":{"down":0},"after":{"down":1},"clocks":[2.532998716595013,null],"weight":0.10554161319145887}</p>
+<p dir=ltr>{"time":12.278846424300403,"start":10.08908605774692,"event":"Failure","before":{"down":1},"after":{"down":2},"clocks":[2.189760366553482,4.007754677120631],"weight":0.09124001527306176}</p>
+<p>القيمة null في ساعة الحدث تعني أن الساعة غير نشطة.</p>
+<h2>حدود النظام وافتراضاته</h2>
+<p>كل الأجهزة تبدأ سليمة. الزمن بالساعة. نبحث عن أقل عدد من الفنيين يحقق التوافر المطلوب.</p>
+<p>هندسة الأجهزة الطبية والصيانة</p>
+<p>الزمن بالساعة. معدلات الأحداث لكل ساعة. التوافر نسبة بين صفر وواحد. الطابور عدد الأجهزة المنتظرة.</p>
+<p>أجهزة متطابقة بأعمار تشغيل أسية مستقلة. أزمنة الإصلاح أسية مستقلة. لكل فني جهاز واحد في اللحظة نفسها. الأجهزة المعطلة تنتظر إذا انشغل الفنيون. المدخلات تعليمية.</p>
+<p>عند تعطل i من الأجهزة يبلغ معدل العطل (D-i)/life ومعدل إتمام الإصلاح min(i,k)/repair. التوافر متوسط زمني للكسر 1-i/D.</p>
+<h2>متغيرات القرار ومدخلات النموذج</h2>
+<p dir=ltr>1 &lt;= k &lt;= 3    (int)</p>
+<p dir=ltr>constants = {"D":3,"life":8,"repair":2}</p>
+<p dir=ltr>baseline = {"k":1}</p>
+<h2>نموذج الأحداث وساعات الانتقال</h2>
+<p dir=ltr>GSMP   (S, E, E(s), F, T, reset, x0)</p>
+<p dir=ltr>State bounds [initial, maximum] = {"down":[0,3]}</p>
+<p dir=ltr>Measurement [0, 24)   T = 24</p>
+<p>الحالة تبدأ عند القيمة الأولى وحدها الأدنى صفر. التحديثات تقرأ الحالة السابقة معًا.</p>
+<p dir=ltr>E1  Failure   enabled if (1) &gt; 0</p>
+<p dir=ltr>F = Exp(rate = (D-down)/life), rate = 0 disables    T(s) = {"down":"down+1"}</p>
+<p dir=ltr>E2  Repair   enabled if (1) &gt; 0</p>
+<p dir=ltr>F = Exp(rate = min(k,down)/repair), rate = 0 disables    T(s) = {"down":"down-1"}</p>
+<p>يفوز أقصر زمن متبقٍ، والتعادل يحسمه ترتيب القائمة قبل إعادة تقييم شروط التفعيل.</p>
+<p>تتجدد الساعة الأسية بعد الانتقال. تبقى الساعات الأخرى ما دامت مفعلة، وتُسحب من جديد بعد وقوع الحدث أو إعادة التفعيل.</p>
+<p dir=ltr>Y = integral r(X(t)) dt / T   over the measurement interval</p>
+<p dir=ltr>CTMC: Q(i,j) = sum of rates i -&gt; j,  Q(i,i) = -sum of outgoing rates</p>
+<p dir=ltr>p(t) = p(0) exp(Q t)    |    pi Q = 0, sum(pi) = 1</p>
+<p dir=ltr>availability = 1-down/D</p>
+<p dir=ltr>queue = max(0,down-k)</p>
+<h2>الهدف والقيود</h2>
+<p dir=ltr>min   k    |    horizon = window</p>
+<p dir=ltr>(availability)-(0.80000000000000004) &gt;= 0</p>
+<h2>مرجع التحقق وملاحظات الباحث</h2>
+<p>مع فنيين يبلغ المتوسط التحليلي لأول 24 ساعة 0.81079664 ويبلغ في الاستقرار 0.79681275. ثلاثة فنيين يحققون 0.80 في الاستقرار. عند تغيير D حدّث الحد الأعلى للحالة down ومجال k.</p>
+</body></html>
