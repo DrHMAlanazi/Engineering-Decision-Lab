@@ -2,7 +2,13 @@
 
 [MATLAB Central File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/185618-engineering-decision-lab) · [Open in MATLAB Online](https://matlab.mathworks.com/open/fileexchange/v1?id=185618)
 
-**MATLAB · EE703 · الإصدار 1.1**  
+**مشروع مقرر EE703**  
+جامعة الملك عبدالعزيز، كلية الهندسة، قسم الهندسة الكهربائية وهندسة الحاسبات  
+الفصل الدراسي الأول من العام الدراسي 2026–2027
+
+**إعداد الطالب** حامد محمد العنزي · **الرقم الجامعي** `2500012`  
+**أستاذ المقرر** البروفيسور عبدالله أبو صرة · [aabusorrah@kau.edu.sa](mailto:aabusorrah@kau.edu.sa)
+
 [دليل النماذج](EDL/Models_AR.md) · [مرجع الاستخدام والبرمجة](EDL/README.md) · [أمثلة المقرر](EDL/Course_AR.md) · [English quick start](#english-quick-start)
 
 كم فنيًا تحتاج لصيانة ثلاثة أجهزة إذا كان متوسط التوافر المطلوب 80٪؟ يتيح لك المختبر اختبار قرار ثابت، ومقارنة البدائل، والبحث عن أقل عدد يحقق الشرط. يمكنك تغيير مدة القياس أو زمن الإصلاح ومعرفة متى يتغيّر القرار. تشمل الحزمة 15 نموذجًا بصيغة JSON، وواجهة عربية، ودوال MATLAB لتكرار الدراسات برمجيًا.
@@ -130,6 +136,13 @@ EDL_Start_v11('test')
 عند مشاركة المشروع على GitHub أو MATLAB Central File Exchange احتفظ ببنية المجلدات وملف العلامة المخفي. وعند نشر نتيجة، أرفق تعريف النموذج، وإصدار MATLAB، وأفق القياس، والبذرة، وأحجام العينات، وطريقة البحث، والافتراضات ومصدر البيانات. راجع الملاحظات والملفات المصدّرة قبل إتاحتها للعموم.
 
 ## English quick start
+
+**EE703 — Modeling, Simulation and Optimization of ECE Systems**  
+King Abdulaziz University · Faculty of Engineering · Department of Electrical and Computer Engineering  
+First semester of the 2026–2027 academic year
+
+**Student** Hamed Mohammed Alanazi · **Student ID** `2500012`  
+**Course instructor** Dr. Abdullah Abusorrah · [aabusorrah@kau.edu.sa](mailto:aabusorrah@kau.edu.sa)
 
 Engineering Decision Lab is an Arabic-language MATLAB app and a callable simulation and optimization library. Its 15 examples cover maintenance, queues, Markov models, energy, charging profiles, inventory and resource allocation.
 

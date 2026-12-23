@@ -3313,7 +3313,21 @@ end
 %%@EDL:Course_AR.md
 # خريطة المقرر وأدلة التحقق
 
-مرجع المطابقة هو ملف EE703 للفصل الأول 2026–2027، نطاق المقرر في الصفحة الأولى وأنشطة الأسابيع في الصفحة الثانية. المعيار هنا ما يمكن للطالب تنفيذه وتفسيره. الامتحانان في الأسبوعين 7 و13 يبقيان تقييمين مستقلين.
+**مشروع مقرر EE703**  
+جامعة الملك عبدالعزيز، كلية الهندسة، قسم الهندسة الكهربائية وهندسة الحاسبات  
+الفصل الدراسي الأول من العام الدراسي 2026–2027
+
+**إعداد الطالب** حامد محمد العنزي · **الرقم الجامعي** `2500012`  
+**أستاذ المقرر** البروفيسور عبدالله أبو صرة · [aabusorrah@kau.edu.sa](mailto:aabusorrah@kau.edu.sa)
+
+**EE703 — Modeling, Simulation and Optimization of ECE Systems**  
+King Abdulaziz University · Faculty of Engineering · Department of Electrical and Computer Engineering  
+First semester of the 2026–2027 academic year
+
+**Student** Hamed Mohammed Alanazi · **Student ID** `2500012`  
+**Course instructor** Dr. Abdullah Abusorrah · [aabusorrah@kau.edu.sa](mailto:aabusorrah@kau.edu.sa)
+
+تربط هذه الخريطة نطاق المقرر في الصفحة الأولى من خطة EE703 بأنشطة الأسابيع في الصفحة الثانية. المعيار هنا ما يمكن للطالب تنفيذه وتفسيره. الامتحانان في الأسبوعين 7 و13 يبقيان تقييمين مستقلين.
 
 | الأسبوع | التطبيق | دليل يراجع قبل الدفاع عن القرار |
 |---|---|---|
@@ -4191,8 +4205,14 @@ end
 %%@EDL:README.md
 # مختبر القرار الهندسي
 
-**Engineering Decision Lab · MATLAB · EE703**  
-حامد محمد العنزي · جامعة الملك عبدالعزيز · 2026–2027
+**Engineering Decision Lab · MATLAB**
+
+**مشروع مقرر EE703**  
+جامعة الملك عبدالعزيز، كلية الهندسة، قسم الهندسة الكهربائية وهندسة الحاسبات  
+الفصل الدراسي الأول من العام الدراسي 2026–2027
+
+**إعداد الطالب** حامد محمد العنزي · **الرقم الجامعي** `2500012`  
+**أستاذ المقرر** البروفيسور عبدالله أبو صرة · [aabusorrah@kau.edu.sa](mailto:aabusorrah@kau.edu.sa)
 
 ## تشغيل الإصدار 1.1
 
@@ -4336,7 +4356,7 @@ RunTests
 RunTests(true)
 ```
 
-سُجّلت نتائج الحسابات في GNU Octave 9.4، وفُحص منطق الأزرار باستخدام بدائل برمجية لعناصر الواجهة. لا يؤكد هذا الفحص شكل الواجهة أو أداء الرسوم في MATLAB. يشغّل الأمر أعلاه اختبارات عناصر MATLAB الأصلية عند توفرها. تُحفظ تفاصيل الاختبار في `Verification.txt`. تختلف مولدات الأرقام وتتابعات السحب بين بيئات التنفيذ. عند المقارنة استخدم المراجع التحليلية وهوامش الخطأ.
+اجتازت النسخة اختبارات الحسابات والواجهة وتصدير الرسوم في MATLAB Online R2026b Update 2. شملت الجولة 15 نموذجًا و55 دراسة و194 اختيارًا للرسوم. يوضّح [سجل التحقق](Verification.txt) نطاق الاختبارات ونتائجها.
 %%@EDL:RunTests.m
 function RunTests(withUI)
 %% RunTests() verifies the numerical core. RunTests(true) additionally requires MATLAB graphics.
@@ -4475,8 +4495,14 @@ assert(failed,'Invalid model was accepted.');
 end
 %%@EDL:Start_Here.html
 <!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>دليل مختبر القرار الهندسي</title><style>body{background:#edf4f4;color:#132e3b;font:17px/1.85 Tahoma,Arial,sans-serif;margin:0}header{background:#0e2c3b;color:white;padding:26px 6vw;border-bottom:5px solid #14ae91;letter-spacing:.15em}nav{display:flex;gap:22px;flex-wrap:wrap;margin:auto;max-width:960px;padding:16px}a{color:#056755}article{background:white;max-width:940px;margin:auto auto 25px;padding:32px 5vw;border-radius:12px}h1{color:#0a635a;font-size:30px;margin:0}h2{font-size:21px;color:#0b5f58;padding-top:20px;border-top:1px solid #deebeb}h3{font-size:18px}table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:right;padding:9px;border:1px solid #c8dada}th{background:#e7f4ef}pre,code{direction:ltr;unicode-bidi:isolate;font:14px/1.6 monospace}code{background:#e3f3f2;padding:2px 4px;border-radius:4px}pre{text-align:left;background:#0e2c3b;color:#d6f8ee;padding:16px;overflow:auto;border-radius:10px}pre code{background:none}li{margin:10px 0}p,td{overflow-wrap:anywhere}@media print{article{break-before:page;padding:0}body{font-size:13px;background:white}pre{white-space:pre-wrap}tr,h2{break-inside:avoid}}</style><body><header dir="ltr">ENGINEERING DECISION LAB &nbsp; / &nbsp; MATLAB</header><nav><a href="#part0">دليل الاستخدام</a><a href="#part1">النماذج والتجارب</a><a href="#part2">خريطة المقرر</a><a href="Verification.txt">سجل الاختبارات</a><a href="Example_Report.html">مثال تقرير</a></nav><article id="part0"><h1 id="مختبر-القرار-الهندسي">مختبر القرار الهندسي</h1>
-<p><strong>Engineering Decision Lab · MATLAB · EE703</strong><br />
-حامد محمد العنزي · جامعة الملك عبدالعزيز · 2026–2027</p>
+<p><strong>مشروع مقرر <bdi dir="ltr">EE703</bdi></strong><br>
+جامعة الملك عبدالعزيز، كلية الهندسة، قسم الهندسة الكهربائية وهندسة الحاسبات<br>
+الفصل الدراسي الأول من العام الدراسي <bdi dir="ltr">2026–2027</bdi></p>
+<p><strong>إعداد الطالب</strong> حامد محمد العنزي · <strong>الرقم الجامعي</strong> <bdi dir="ltr">2500012</bdi><br>
+<strong>أستاذ المقرر</strong> البروفيسور عبدالله أبو صرة · <a dir="ltr" href="mailto:aabusorrah@kau.edu.sa">aabusorrah@kau.edu.sa</a></p>
+<p lang="en" dir="ltr"><strong>EE703 — Modeling, Simulation and Optimization of ECE Systems</strong><br>
+King Abdulaziz University · First semester of the 2026–2027 academic year<br>
+Hamed Mohammed Alanazi · Student ID 2500012 · Course instructor Dr. Abdullah Abusorrah</p>
 <h2 id="تشغيل-الإصدار-1.1">تشغيل الإصدار 1.1</h2>
 <p>للتشغيل من ملف واحد، ارفع <code>EDL_Start_v11.m</code> إلى مجلد مستقل في MATLAB Drive أو افتحه في MATLAB على جهازك. اضغط <strong>Run</strong> لفتح المختبر. يشمل الملف جميع الشفرات والنماذج والدليل. يفكها في مجلد <code>EDL</code> بجواره، ويبقي إصدار 1.0 في مكانه. إذا حمّلت الحزمة المضغوطة فيكفي فكها وفتح مجلد الإصدار. استخدم إحدى الطريقتين.</p>
 <p>لتشغيل اختبارات الحسابات والواجهة والرسوم قبل فتح المختبر، استخدم الأمر التالي من مجلد ملف التشغيل الواحد.</p>
@@ -4580,7 +4606,7 @@ disp(o.pilot)</code></pre>
 RunTests
 %% Native MATLAB, including the GUI, chart export and ECG graphics
 RunTests(true)</code></pre>
-<p>سُجّلت نتائج الحسابات في GNU Octave 9.4، وفُحص منطق الأزرار باستخدام بدائل برمجية لعناصر الواجهة. لا يؤكد هذا الفحص شكل الواجهة أو أداء الرسوم في MATLAB. يشغّل الأمر أعلاه اختبارات عناصر MATLAB الأصلية عند توفرها. تُحفظ تفاصيل الاختبار في <code>Verification.txt</code>. تختلف مولدات الأرقام وتتابعات السحب بين بيئات التنفيذ. عند المقارنة استخدم المراجع التحليلية وهوامش الخطأ.</p>
+<p>اجتازت النسخة اختبارات الحسابات والواجهة وتصدير الرسوم في MATLAB Online R2026b Update 2. شملت الجولة 15 نموذجًا و55 دراسة و194 اختيارًا للرسوم. يوضّح <a href="Verification.txt">سجل التحقق</a> نطاق الاختبارات ونتائجها.</p>
 </article><article id="part1"><h1 id="دليل-النماذج-والتجارب">دليل النماذج والتجارب</h1>
 <p>ابدأ من مسألة تشبه <strong>طريقة عمل نظامك</strong>. إذا تغيّرت الحالة عند وقوع حدث، فاختر نموذج أحداث. إذا تحدّثت الحالة عند فواصل منتظمة بمصفوفة احتمالات، فاختر نموذج ماركوف. إذا كانت كل تجربة تعطي ناتجًا مباشرة من مدخلات ثابتة أو عشوائية، فاختر نموذج المعادلات. احفظ نسخة مستقلة قبل تخصيص المثال.</p>
 <h2 id="اختيار-نقطة-البداية">اختيار نقطة البداية</h2>
@@ -4701,7 +4727,7 @@ RunTests(true)</code></pre>
 <p>تستخدم النماذج من 07 إلى 09 أرقام <a href="https://github.com/DrHMAlanazi/ee703-output/blob/main/charging.js">ملف الشحن في المشروع</a>. جرى نقل الروابط والأوقات كما وردت فيه، دون تدقيق خارجي مستقل. يعرض <code>profileData</code> صفًا لكل بديل حسب <code>profileColumns</code>. تحفظ <code>sourceLinks</code> الروابط المنقولة. المعادلات في <code>metrics</code> تضم الأرقام نفسها صراحة، لذلك يلزم تحديثها عند تغيير الجدول. استخدم <code>soc_start</code> و<code>soc_target</code> ككسرين بين 0.20 و0.80، مع فارق لا يقل عن 0.001.</p>
 <p>زمن الشحن هو فرق وقتين من دورة متصلة باستيفاء خطي على جانبي 50٪. وقت 20٪ للطراز 17 تقديري. بيانات الطراز 16 تأتي من اختبارين مختلفين. فرق دقيقة أو دقيقتين بين القياسات يحتاج تجارب مكررة قبل ترجيح شاحن على آخر. عند التعادل يمكن إدراج التكلفة أو خاصية أخرى كمعيار موثّق إضافي.</p>
 </article><article id="part2"><h1 id="خريطة-المقرر-وأدلة-التحقق">خريطة المقرر وأدلة التحقق</h1>
-<p>مرجع المطابقة هو ملف EE703 للفصل الأول 2026–2027، نطاق المقرر في الصفحة الأولى وأنشطة الأسابيع في الصفحة الثانية. المعيار هنا ما يمكن للطالب تنفيذه وتفسيره. الامتحانان في الأسبوعين 7 و13 يبقيان تقييمين مستقلين.</p>
+<p>تربط هذه الخريطة نطاق المقرر في الصفحة الأولى من خطة EE703 بأنشطة الأسابيع في الصفحة الثانية. المعيار هنا ما يمكن للطالب تنفيذه وتفسيره. الامتحانان في الأسبوعين 7 و13 يبقيان تقييمين مستقلين.</p>
 <table>
 <colgroup>
 <col style="width: 33%" />

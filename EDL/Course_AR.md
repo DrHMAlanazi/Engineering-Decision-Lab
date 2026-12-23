@@ -1,6 +1,20 @@
 # خريطة المقرر وأدلة التحقق
 
-مرجع المطابقة هو ملف EE703 للفصل الأول 2026–2027، نطاق المقرر في الصفحة الأولى وأنشطة الأسابيع في الصفحة الثانية. المعيار هنا ما يمكن للطالب تنفيذه وتفسيره. الامتحانان في الأسبوعين 7 و13 يبقيان تقييمين مستقلين.
+**مشروع مقرر EE703**  
+جامعة الملك عبدالعزيز، كلية الهندسة، قسم الهندسة الكهربائية وهندسة الحاسبات  
+الفصل الدراسي الأول من العام الدراسي 2026–2027
+
+**إعداد الطالب** حامد محمد العنزي · **الرقم الجامعي** `2500012`  
+**أستاذ المقرر** البروفيسور عبدالله أبو صرة · [aabusorrah@kau.edu.sa](mailto:aabusorrah@kau.edu.sa)
+
+**EE703 — Modeling, Simulation and Optimization of ECE Systems**  
+King Abdulaziz University · Faculty of Engineering · Department of Electrical and Computer Engineering  
+First semester of the 2026–2027 academic year
+
+**Student** Hamed Mohammed Alanazi · **Student ID** `2500012`  
+**Course instructor** Dr. Abdullah Abusorrah · [aabusorrah@kau.edu.sa](mailto:aabusorrah@kau.edu.sa)
+
+تربط هذه الخريطة نطاق المقرر في الصفحة الأولى من خطة EE703 بأنشطة الأسابيع في الصفحة الثانية. المعيار هنا ما يمكن للطالب تنفيذه وتفسيره. الامتحانان في الأسبوعين 7 و13 يبقيان تقييمين مستقلين.
 
 | الأسبوع | التطبيق | دليل يراجع قبل الدفاع عن القرار |
 |---|---|---|
