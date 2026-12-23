@@ -1,5 +1,5 @@
 function folder=EDL_Start_v11(mode)
-%% Engineering Decision Lab 1.1 | EE703 | Hamed Mohammed Alanazi
+%% Engineering Decision Lab 1.2 | EE703 | Hamed Mohammed Alanazi
 %% Press Run to launch. Use EDL_Start_v11('test') to test graphics before launch.
 %% For numerical checks without graphics use EDL_Start_v11(false); RunTests(false)
 %% Plain UTF-8 sources are embedded below. Existing installations are retained.
@@ -15,7 +15,7 @@ if ~isfile(stamp)
     source=readLocal([mfilename('fullpath') '.m']);
     source=strrep(source,sprintf('\r\n'),newline);
     [beg,stop,entries]=regexp(source,'(?m)^%%@EDL:([A-Za-z0-9_+./]+)\n','start','end','tokens');
-    assert(numel(beg)==56+1&&strcmp(entries{end}{1},'DONE'),'Incomplete source file.');
+    assert(numel(beg)==60+1&&strcmp(entries{end}{1},'DONE'),'Incomplete source file.');
     staging=tempname(here);
     [ok,msg]=mkdir(staging);assert(ok&&isempty(msg),'Cannot prepare installation. %s',msg);
     guard=onCleanup(@()discardStaging(staging));
@@ -29,18 +29,18 @@ if ~isfile(stamp)
         writeLocal(dest,block);
         assert(strcmp(readLocal(dest),block),'Read-back failed for %s',name);
     end
-    writeLocal(fullfile(staging,'.edl-installed'),'Engineering Decision Lab 1.1');
+    writeLocal(fullfile(staging,'.edl-installed'),'Engineering Decision Lab 1.2');
     assert(~isfolder(folder)&&~isfile(folder),'Destination changed while installing.');
     [ok,msg]=movefile(staging,folder);assert(ok,'Installation failed. %s',msg);
     clear guard
 end
-assert(strcmp(readLocal(stamp),'Engineering Decision Lab 1.1'),'Unexpected version marker.');
+assert(strcmp(readLocal(stamp),'Engineering Decision Lab 1.2'),'Version mismatch. Use the complete 1.2 package, or start the new launcher alone in an empty folder.');
 addpath(folder,'-begin');rehash;
 assert(strcmp(which('EngineeringDecisionLab'),fullfile(folder,'EngineeringDecisionLab.m'))&&...
     strcmp(which('RunTests'),fullfile(folder,'RunTests.m'))&&...
     strcmp(which('edl.app'),fullfile(folder,'+edl','app.m')),...
     'Another EDL copy is active. Select the folder containing the new installer and run it again.');
-fprintf('Engineering Decision Lab 1.1   %s\n',folder);
+fprintf('Engineering Decision Lab 1.2   %s\n',folder);
 if testing
     RunTests(true);
     EngineeringDecisionLab();
@@ -173,11 +173,13 @@ box(g,7,[1 2],'قيد احتمالي اختياري. اترك اسم المقي�
 span(label(g,'طرق البحث المتاحة',13,ink),7,3);
 span(uitextarea(g,'Editable','off','Value',{'auto    اختيار تلقائي','enumerate    حصر كامل','linear    نموذج خطي','de    تطور تفاضلي','hybrid    بحث وتحسين محلي'}),8,3);
 span(button(g,'البحث وإعادة التحقق بعينة مستقلة',@(~,~)runStudy('optimize'),teal),9,[1 3]);
-g=layout(pages{7},{'1x',145,145},{38,'1x'});
+g=layout(pages{7},{'1x',169,145,130},{38,'1x'});
 resultTitle=label(g,'التقرير',15,ink);
+explainer=[];
+explainButton=button(g,'تفسير النتائج',@explainResult,teal);
 button(g,'الرسم والتحليل',@(~,~)goPlot(),ink);
 exportBottom=button(g,'تصدير',@saveReport,teal);
-details=span(uitextarea(g,'Editable','off','FontSize',14),2,[1 3]);
+details=span(uitextarea(g,'Editable','off','FontSize',14),2,[1 4]);
 plain={'description','units','laws','assumptions','notes','validation'};
 objects={'variables','constants','baseline','random','metrics','states','events','matrix','stopping','references','scenarios','constraints','search','chance'};
 singles={'title','objective','objective2','sense','sense2','horizon'};
@@ -187,6 +189,7 @@ api=struct('collect',@collect,'run',@runStudy,'load',@loadCustom,'last',@getLast
 api.fields=fields;api.metric=metric;api.chart=chart;api.tabs=tabs;api.pages=pages;
 api.picker=pick;api.param=param;api.grid=gridVals;api.paired=pairBox;
 api.save=@writeModel;api.export=@writeReport;api.preview=@preview;api.warm=@warmDesign;
+api.explainButton=explainButton;api.explain=@explainResult;
 api.new=@newModel;api.edit=@editValues;api.details=details;api.exportButton=exportTop;
 f.UserData=api;
 if show,f.Visible='on';end
@@ -196,7 +199,20 @@ if show,f.Visible='on';end
         canvas.Position=[1 1 max(1080,dims(3)-2) max(690,dims(4)-2)];
     end
     function closeApp(~,~)
-        if mayDiscard(),delete(f);end
+        if mayDiscard(),closeExplanation();delete(f);end
+    end
+    function closeExplanation()
+        if ~isempty(explainer)&&isgraphics(explainer),delete(explainer);end
+        explainer=[];
+    end
+    function [window,view]=explainResult(~,~)
+        window=[];view=[];
+        if isempty(last),return;end
+        closeExplanation();
+        try
+            snapshot=last;snapshot.traceSelected=strcmp(chart.Value,'Trace');
+            [window,view]=edl.explainWindow(snapshot,show);explainer=window;
+        catch ex,warn(ex);end
     end
     function loadCustom(src)
         m=edl.model(src);
@@ -267,7 +283,7 @@ if show,f.Visible='on';end
         end
     end
     function resetOutput()
-        last=[];
+        closeExplanation();explainButton.Enable='off';last=[];
         if onlineImage
             ax.ImageSource='';ax.UserData=[];
         else
@@ -397,8 +413,8 @@ if show,f.Visible='on';end
             [available,preferred]=edl.chartOptions(obj,action);
             chart.Items=available;chart.Value=preferred;chart.Enable=onOff(numel(available)>1);
             redraw([],[]);resultTitle.Text=[m.title '   /   ' action];tabs.SelectedTab=pages{7};
-            exportTop.Enable='on';exportBottom.Enable='on';
-            status.Text=sprintf('اكتمل الحساب في %.3f ثانية. افتح التحليل لتغيير الرسم أو صدّر التقرير كاملًا.',obj.seconds);
+            exportTop.Enable='on';exportBottom.Enable='on';explainButton.Enable='on';
+            status.Text=sprintf('اكتمل الحساب في %.3f ثانية. اختر تفسير النتائج لقراءة القرار أو افتح الرسم والتحليل.',obj.seconds);
             if show,clear cleanup;end
         catch ex
             if exist('cleanup','var'),clear cleanup;end
@@ -825,6 +841,172 @@ end
 P=double(P);
 P=bsxfun(@rdivide,P,sum(P,2));
 end
+%%@EDL:+edl/explainTests.m
+function explainTests()
+%% No network or keys. Check the study summary and the free-only request contract.
+m=edl.model(1);m.notes='PRIVATE_MARKER';m.title=m.notes;
+o=edl.solve(m,'optimize');[lines,prompt]=edl.interpret(o);
+assert(iscolumn(lines)&&ischar(prompt)&&isrow(prompt)&&numel(prompt)<=4800);
+assert(~contains(prompt,m.notes)&&contains(prompt,'81.0797%')&&contains(prompt,'80%'));
+assert(contains(prompt,'1.07966')&&contains(prompt,'(k)'));
+o.traceSelected=true;[~,p]=edl.interpret(o);assert(contains(p,'مسارًا واحدًا'));
+m.horizon='steady';s=edl.solve(m,'optimize');
+[~,p]=edl.interpret(s);assert(contains(p,'على الحد')&&contains(p,'الاستقرار'));
+m.baseline.k=2;bad=edl.solve(m,'evaluate');
+[~,p]=edl.interpret(bad);assert(~bad.feasible&&contains(p,'لم يجتز')&&contains(p,'79.6813%'));
+[~,p]=edl.interpret(edl.solve(m,'compare'));assert(contains(p,'المرجعي'));
+[~,p]=edl.interpret(edl.sweep(m,'repair',[2 2.1]));assert(contains(p,'1 من 2'));
+[~,p]=edl.interpret(edl.noise(14,30,703,20));assert(contains(p,'التحقق'));
+[answer,model]=edl.freeExplain(prompt,@fixture);
+assert(strcmp(answer,'تفسير تجريبي')&&strcmp(model,'sample/model:free'));
+codes=[401 402 403 404 429 500 503 0 -1 -2 -3 -4 -5 -6 -7];
+expected={'Denied','FreeOnly','Denied','FreeOnly','Limit','Provider','FreeOnly',...
+    'Network','Reply','Reply','Reply','Cost','Limit','Reply','Key'};
+for j=1:numel(codes)
+    code=codes(j);
+    failed=false;
+    try
+        edl.freeExplain(prompt,@badFixture);
+    catch ex
+        failed=strcmp(ex.identifier,['EDL:' expected{j}])&&~contains(ex.message,'PRIVATE_MARKER');
+    end
+    assert(failed,'An invalid provider response was accepted.');
+end
+fprintf('PASS: offline interpretations, private text exclusion, free-only routing and simulated responses.\n');
+    function [status,reply]=fixture(url,body)
+        assert(strcmp(url,'https://openrouter.ai/api/v1/chat/completions'));
+        assert(strcmp(body.model,'openrouter/free')&&~isfield(body,'models'));
+        assert(isequal(body.provider.max_price,struct('prompt',0,'completion',0,'request',0)));
+        assert(numel(body.messages)==1&&strcmp(body.messages{1}.content,prompt));
+        assert(~contains(jsonencode(body),'PRIVATE_MARKER'));
+        status=200;reply.model='sample/model:free';reply.usage.cost=0;
+        reply.choices.message.content='تفسير تجريبي';reply.choices.finish_reason='stop';
+    end
+    function [status,reply]=badFixture(url,body)
+        [status,reply]=fixture(url,body);
+        switch code
+            case 0,error('PRIVATE_MARKER');
+            case -1,reply.choices=[];
+            case -2,reply.choices.message.content=' ';
+            case -3,reply.choices.finish_reason='length';
+            case -4,reply.usage.cost=1;
+            case -5,reply.error.code=429;
+            case -6,reply.choices.message.content='Bearer PRIVATE_MARKER';
+            case -7,error('EDL:Key','PRIVATE_MARKER');
+            otherwise,status=code;reply=struct('error','PRIVATE_MARKER');
+        end
+    end
+end
+%%@EDL:+edl/explainWindow.m
+function [w,view]=explainWindow(o,show)
+%% A snapshot of the completed study. Opening it never reads a key or sends data.
+if nargin<2,show=true;end
+[summary,prompt]=edl.interpret(o);
+ink=[.07 .18 .26];teal=[.015 .43 .39];muted=[.24 .32 .41];
+w=uifigure('Visible','off','Name','تفسير النتائج  |  Engineering Decision Lab',...
+    'Position',[100 85 830 560],'Color',[.95 .97 .98]);
+root=uigridlayout(w,[3 1],'RowHeight',{32,'1x',28},'Padding',[14 10 14 10]);
+heading(root,['تفسير النتائج    •    ' o.action],ink,17);
+tabs=uitabgroup(root);
+local=uitab(tabs,'Title','الشرح المحلي');
+ai=uitab(tabs,'Title','OpenRouter  |  مجاني');
+copilot=uitab(tabs,'Title','MATLAB Copilot');
+note=heading(root,'راجع القيم في تقرير MATLAB قبل اعتماد أي قرار.',muted,13);
+g=panel(local,{30,'1x'});
+heading(g,'قراءة مباشرة للحسابات  •  تعمل بلا مفتاح أو اتصال خارجي',teal,15);
+brief=readout(g,summary);
+g=panel(ai,{26,28,95,36,23,'1x'});
+heading(g,'نماذج مجانية فقط  •  openrouter/free  •  يخضع التوفر وحدود الاستخدام للمزوّد',teal,14);
+heading(g,'سيُرسل النص أدناه إلى OpenRouter ومزوّد النموذج عند الضغط على إرسال. راجعه قبل المشاركة.',ink,13);
+preview=readout(g,splitLines(prompt));
+tools=uigridlayout(g,[1 3],'ColumnWidth',{'1x',190,190},'Padding',[0 0 0 0]);
+keyStatus=heading(tools,'المفتاح خاص بكل مستخدم.',muted,12);
+editKey=control(tools,'إدخال المفتاح أو تغييره',@configureKey,ink);
+send=control(tools,'إرسال وطلب التفسير',@explain,teal);
+source=heading(g,'رد النموذج  •  قد يخطئ في تفسير الأرقام',muted,12);
+response=readout(g,{'لم يُرسل أي طلب.'});
+g=panel(copilot,{30,45,'1x',35});
+heading(g,'نص جاهز لمحادثة MATLAB Copilot',teal,15);
+heading(g,'انسخ النص والصقه في Copilot Chat من تبويب Home ثم أرسله. يتطلب ذلك توفر Copilot في حسابك.',ink,13);
+copilotText=readout(g,splitLines(prompt));
+control(g,'نسخ النص إلى الحافظة',@copyPrompt,ink);
+tabs.SelectedTab=local;
+view=struct('tabs',tabs,'local',local,'brief',brief,'preview',preview,...
+    'response',response,'send',send,'copilotText',copilotText);
+if show,w.Visible='on';end
+    function copyPrompt(~,~)
+        try
+            clipboard('copy',prompt);
+            note.Text='تم النسخ. الصق النص في Copilot Chat. يمكنك أيضًا تحديد النص ونسخه يدويًا.';
+        catch
+            note.Text='حدّد النص أعلاه وانسخه يدويًا إلى Copilot Chat.';
+        end
+    end
+    function configureKey(~,~)
+        %% The vault asks for a hidden value and persists it outside the project.
+        if verLessThan('matlab','24.1')
+            keyStatus.Text='يتطلب مربع المفتاح R2024a أو أحدث.';
+            note.Text='للإصدارات الأقدم اضبط متغير البيئة OPENROUTER_API_KEY خارج المشروع.';
+            return
+        end
+        try
+            setSecret('EDL_OPENROUTER_API_KEY','Overwrite',true);
+            if isvalid(w)
+                keyStatus.Text='راجع مفتاحك في خزنة MATLAB.';
+                if isSecret('EDL_OPENROUTER_API_KEY'),keyStatus.Text='يوجد مفتاح في خزنة MATLAB.';end
+            end
+        catch
+            if isvalid(w),keyStatus.Text='لم يُحفظ مفتاح جديد.';end
+        end
+    end
+    function explain(~,~)
+        send.Enable='off';editKey.Enable='off';
+        guard=onCleanup(@enableControls);
+        try
+            vault=~verLessThan('matlab','24.1');
+            if ~(vault&&isSecret('EDL_OPENROUTER_API_KEY'))&&isempty(getenv('OPENROUTER_API_KEY'))
+                configureKey([],[]);
+                if ~isvalid(w)||~vault||~isSecret('EDL_OPENROUTER_API_KEY'),return;end
+            end
+        catch
+            if isvalid(w),keyStatus.Text='تعذر الوصول إلى خزنة MATLAB.';end
+            return
+        end
+        source.Text='بانتظار نموذج مجاني من OpenRouter…';
+        response.Value={'قد يستغرق الرد أكثر من دقيقة. انتظر اكتمال الطلب قبل استخدام الواجهة.'};drawnow;
+        if ~isvalid(w),return;end
+        try
+            [result,model]=edl.freeExplain(prompt);
+            if ~isvalid(w),return;end
+            response.Value=splitLines(result);
+            source.Text=['OpenRouter  •  ' model '  •  راجع الأرقام في التقرير.'];
+        catch ex
+            if ~isvalid(w),return;end
+            source.Text='تعذر إكمال التفسير الخارجي. الشرح المحلي متاح.';
+            msg='تعذر إتمام الطلب. أعد المحاولة لاحقًا.';
+            if startsWith(ex.identifier,'EDL:'),msg=ex.message;end
+            response.Value={msg};
+        end
+    end
+    function enableControls()
+        if isvalid(w),send.Enable='on';editKey.Enable='on';end
+    end
+end
+function g=panel(parent,rows)
+g=uigridlayout(parent,[numel(rows) 1],'RowHeight',rows,'RowSpacing',6,'Padding',[12 9 12 9]);
+end
+function h=heading(p,t,c,s)
+h=uilabel(p,'Text',t,'FontColor',c,'FontSize',s,'Interpreter','none','WordWrap','on');
+end
+function h=readout(p,v)
+h=uitextarea(p,'Value',v,'Editable','off','FontSize',14,'FontColor',[.07 .18 .26]);
+end
+function h=control(p,t,cb,c)
+h=uibutton(p,'Text',t,'ButtonPushedFcn',cb,'BackgroundColor',c,'FontColor',[1 1 1],'FontSize',14);
+end
+function lines=splitLines(t)
+lines=regexp(t,'\r\n|\n|\r','split')';
+end
 %%@EDL:+edl/exportRun.m
 function folder=exportRun(o,parent,fig)
 %% Retain exact inputs, decisions, uncertainty, clocks, raw observations and provenance.
@@ -1168,6 +1350,260 @@ a=a(~cellfun(@isempty,a))';
 end
 function t=asText(s)
 if isnumeric(s),t=num2str(s,16);else,t=char(s);end
+end
+%%@EDL:+edl/freeExplain.m
+function [answer,model]=freeExplain(prompt,transport)
+%% One user-initiated request. Tests inject a transport without access to credentials.
+assert(ischar(prompt)&&isrow(prompt)&&~isempty(strtrim(prompt))&&numel(prompt)<=6000,...
+    'EDL:Prompt','ملخص النتيجة فارغ أو طويل جدًا.');
+if nargin<2,transport=@request;end
+endpoint='https://openrouter.ai/api/v1/chat/completions';
+body.model='openrouter/free';
+body.provider.max_price=struct('prompt',0,'completion',0,'request',0);
+body.messages={struct('role','user','content',prompt)};
+body.stream=false;
+body.max_tokens=1600;
+%% Never display raw network exceptions, request headers or provider error bodies.
+try
+    [status,data]=transport(endpoint,body);
+catch problem
+    if strcmp(problem.identifier,'EDL:Key')
+        error('EDL:Key','أدخل مفتاح OpenRouter صالحًا أو غيّره ثم أعد المحاولة.');
+    end
+    error('EDL:Network','تعذر الاتصال بـ OpenRouter. تحقق من الاتصال أو استخدم الشرح المحلي.');
+end
+if status==200 && isstruct(data) && isscalar(data) && isfield(data,'error')
+    status=502;
+    if isstruct(data.error)&&isscalar(data.error)&&isfield(data.error,'code')&&...
+            isnumeric(data.error.code)&&isscalar(data.error.code)
+        status=data.error.code;
+    end
+end
+switch status
+    case 200
+        %% Validate the answer before displaying any provider content.
+    case {401,403}
+        error('EDL:Denied','رفضت الخدمة الطلب. راجع المفتاح وصلاحياته وإعدادات الخصوصية.');
+    case 429
+        error('EDL:Limit','بلغت حد الطلبات المجانية. جرّب لاحقًا أو اقرأ الشرح المحلي.');
+    case {402,404,503}
+        error('EDL:FreeOnly','لا يتوفر مسار مجاني للطلب حاليًا. لم يُطلب نموذج مدفوع.');
+    otherwise
+        error('EDL:Provider','لم تكتمل الاستجابة. يبقى الشرح المحلي متاحًا.');
+end
+try
+    if isfield(data,'usage')&&isstruct(data.usage)&&isfield(data.usage,'cost')
+        cost=data.usage.cost;
+        if ~isempty(cost)&&~(isnumeric(cost)&&isscalar(cost)&&cost==0)
+            error('EDL:Cost','Unexpected reported cost.');
+        end
+    end
+    c=data.choices;
+    if iscell(c),c=c{1};else,c=c(1);end
+    if isfield(c,'finish_reason')&&~strcmp(c.finish_reason,'stop')
+        error('EDL:Incomplete','Incomplete response.');
+    end
+    raw=c.message.content;
+    if isstring(raw)&&isscalar(raw),raw=char(raw);end
+    assert(ischar(raw)&&isrow(raw)&&~isempty(strtrim(raw))&&numel(raw)<=16000);
+    answer=strtrim(raw);
+    model=body.model;
+    if isfield(data,'model')&&ischar(data.model)&&isrow(data.model)&&...
+            ~isempty(regexp(data.model,'^[a-zA-Z0-9_./:+-]{1,150}$','once'))
+        model=data.model;
+    end
+    assert(isempty(regexpi([answer ' ' model],'sk-or-|Bearer\s','once')));
+catch issue
+    if strcmp(issue.identifier,'EDL:Cost')
+        error('EDL:Cost','أبلغ المزوّد عن تكلفة غير متوقعة. راجع سجل الاستخدام قبل تكرار الطلب.');
+    end
+    error('EDL:Reply','وصل رد فارغ أو غير مكتمل. راجع الشرح المحلي أو أعد المحاولة.');
+end
+end
+
+function [code,data]=request(endpoint,body)
+%% Resolve the key only here. Never place it in the app, model, prompt or exported report.
+name='EDL_OPENROUTER_API_KEY';
+try
+    if ~verLessThan('matlab','24.1') && isSecret(name)
+        key=strtrim(char(getSecret(name)));
+    else
+        key=strtrim(getenv('OPENROUTER_API_KEY'));
+    end
+catch
+    error('EDL:Key','Key unavailable.');
+end
+if isempty(regexp(key,'^sk-or-[a-zA-Z0-9_.-]+$','once'))
+    error('EDL:Key','Key unavailable.');
+end
+import matlab.net.http.*
+headers=[HeaderField('Authorization',['Bearer ' key]),...
+    HeaderField('Content-Type','application/json; charset=utf-8'),...
+    HeaderField('Accept','application/json')];
+%% Supply UTF-8 bytes explicitly. Refuse redirects and keep TLS checks enabled.
+payload=MessageBody();
+payload.Payload=unicode2native(jsonencode(body),'UTF-8');
+req=RequestMessage('POST',headers,payload);
+options=HTTPOptions('MaxRedirects',0,'ConnectTimeout',12,'ResponseTimeout',65);
+reply=req.send(matlab.net.URI(endpoint),options);
+code=double(reply.StatusCode);data=[];
+if code==200
+    data=reply.Body.Data;
+    if isa(data,'uint8'),data=native2unicode(data(:)','UTF-8');end
+    if ischar(data)||isstring(data),data=jsondecode(data);end
+end
+end
+%%@EDL:+edl/interpret.m
+function [lines,prompt]=interpret(o)
+%% Explain computed results offline. Only aggregate numbers and fixed labels can
+%% enter the optional prompt. Never forward the report, formulas or user prose.
+m=o.model; keys=fieldnames(m.metrics);
+focus=m.stopping.metric;
+if any(strcmp(keys,m.objective)),focus=m.objective;end
+if any(strcmp(keys,m.objective2)),focus=m.objective2;end
+label=identifier(focus,find(strcmp(keys,focus),1));
+maintenance=isfield(m.variables,'k')&&isfield(m.states,'down')&&isfield(m.metrics,'availability')&&...
+    all(isfield(m.constants,{'D','life','repair'}));
+direction='تصغير';if strcmp(m.sense,'max'),direction='تعظيم';end
+horizon='نافذة القياس';
+if strcmp(m.horizon,'steady'),horizon='الاستقرار طويل الأجل';
+elseif ~isempty(m.matrix),horizon=sprintf('نهاية الخطوة %d',m.steps);
+elseif ~isempty(m.events),horizon=sprintf('نافذة مدتها %g بعد إحماء %g',m.duration,m.warmup);
+elseif isempty(fieldnames(m.random)),horizon='الحساب المباشر';end
+
+switch o.action
+    case {'optimize','evaluate','trace'}
+        r=o.result;
+        if ~o.feasible
+            verdict='لم يجتز القرار جميع القيود. استخدم الأرقام لتشخيص السبب فقط.';
+        elseif ~strcmp(o.action,'optimize')
+            verdict='اجتاز القرار الثابت القيود المطبقة. لم تجر مقارنة ببدائل أخرى.';
+        elseif o.certified
+            verdict='هذا القرار أمثل ضمن حدود النموذج ودقة الحساب.';
+        else
+            verdict='اجتاز المرشح القيود، ولم تثبت أمثليته الشاملة. قارن النتائج مع ميزانية بحث أكبر.';
+        end
+        lines={verdict,decision(r.x),sprintf('أفق القرار هو %s. اتجاه التحسين هو %s وقيمة الهدف %.9g.',horizon,direction,r.objective)};
+        if maintenance
+            lines{2}=sprintf('عدد الفنيين (k) يساوي %g لخدمة %g أجهزة. متوسط التشغيل %g ومتوسط الإصلاح %g بوحدة زمن النموذج.',...
+                r.x.k,m.constants.D,m.constants.life,m.constants.repair);
+        end
+        lines{end+1}=['مؤشرات القرار  ' values(r.metrics)];
+        if ~isempty(r.secondary)
+            sign=1;bound='الأدنى';
+            if strcmp(m.sense2,'min'),sign=-1;bound='الأعلى';end
+            gap=sign*(r.secondary-m.threshold);
+            if abs(gap)<=32*eps(max([1 abs(r.secondary) abs(m.threshold)])),gap=0;end
+            if strcmp(m.objective2,'availability') && r.secondary>=0 && r.secondary<=1
+                lines{end+1}=sprintf('التوافر %.6g%% والحد %s %.6g%%. هامش تحقيق الشرط %+.6g نقطة مئوية.',...
+                    100*r.secondary,bound,100*m.threshold,100*gap);
+            else
+                lines{end+1}=sprintf('قيمة المؤشر الثاني %.8g والحد %s %.8g. هامش تحقيق الشرط %+.6g.',...
+                    r.secondary,bound,m.threshold,gap);
+            end
+            if gap==0
+                lines{end+1}='النتيجة على الحد ضمن دقة الحساب. اختبر حساسيتها لتغير المدخلات.';
+            elseif gap<0
+                lines{end+1}='الهامش السالب يعني أن المؤشر لم يحقق الشرط المطلوب.';
+            end
+        end
+        if ~isempty(fieldnames(r.probability))
+            p=r.probability;
+            lines{end+1}=sprintf('نجح %d من %d تكرارًا. قارن الحد الأدنى للثقة %.5g%% باحتمال النجاح المطلوب %.5g%%.',...
+                p.hits,p.n,p.lower*100,p.required*100);
+        end
+        if strcmp(m.horizon,'window') && isfield(r.run.exact,focus) && r.run.n>1
+            lines{end+1}='قيمة مؤشر القرار تحليلية. يوضح فاصل الثقة تباين تقدير المتوسط بالمحاكاة.';
+        end
+        if r.run.n>1
+            ci=r.intervals.(focus);
+            lines{end+1}=sprintf('محاكاة القياس (%d تكرارًا) لمؤشر %s أعطت متوسطًا %.7g وفاصل ثقة %.5g%% من %.7g إلى %.7g.',...
+                r.run.n,label,ci(1),100*m.confidence,ci(2),ci(3));
+            if strcmp(m.horizon,'steady')
+                lines{end+1}='يخص الفاصل نافذة المحاكاة فقط. حُسب قرار الاستقرار تحليليًا.';
+            elseif ~r.analytic&&~isempty(r.supported)&&~r.supported
+                lines{end+1}='فاصل متوسط المؤشر الثاني لا يقع بالكامل في الجانب المطلوب من الحد.';
+            end
+            if ci(2)==ci(3),lines{end+1}='ثبات العينة لا يستبعد أحداثًا نادرة.';end
+        end
+    case 'compare'
+        rows=o.rows;n=numel(rows);ref=rows(1).intervals.(focus);
+        lines={sprintf('متوسط %s في الصف المرجعي %.7g. المقارنة تخص القياس ولا تختبر قيود الأمثلية.',label,ref(1))};
+        if n==1
+            lines{end+1}='أضف صفًا ثانيًا لقياس الفرق عن المرجع.';
+        else
+            lines{end+1}=sprintf('نطرح المرجع من كل بديل. فواصل الفروق مصححة للمقارنات المتعددة عند ثقة اسمية %.5g%%.',100*m.confidence);
+            for j=2:min(n,6)
+                d=rows(j).adjusted.(focus);
+                effect='الفاصل يشمل الصفر';if d(2)>0,effect='ارتفاع';elseif d(3)<0,effect='انخفاض';end
+                lines{end+1}=sprintf('الصف %d  |  الفرق %+.6g، من %.6g إلى %.6g (%s).',j,d(1),d(2),d(3),effect);
+            end
+            if n>6,lines{end+1}=sprintf('عُرض أول خمسة بدائل من %d. راجع التقرير للبقية.',n-1);end
+        end
+    case 'sweep'
+        rows=o.rows;n=numel(rows);ok=[rows.feasible];
+        parameter='المعامل المختار';
+        if any(strcmp(o.key,{'threshold','repair','life','D'})),parameter=o.key;end
+        lines={sprintf('مع تغير %s في أفق %s، اجتاز القرار القيود في %d من %d نقاط.',parameter,horizon,nnz(ok),n)};
+        valid=find(ok);
+        if isempty(valid)
+            lines{end+1}='لم يجتز أي مرشح القيود في النقاط المختبرة. راجع القيود ومجال البحث.';
+        else
+            lines{end+1}=sprintf('ثبتت الأمثلية في %d من النقاط المستوفية.',nnz(ok & [rows.certified]));
+            selected=unique(round(linspace(1,numel(valid),min(5,numel(valid)))));
+            for j=reshape(valid(selected),1,[])
+                lines{end+1}=sprintf('عند %.8g  |  %s  |  الهدف %.8g، %s = %.8g',rows(j).input,...
+                    decision(rows(j).x),rows(j).objective,label,rows(j).metrics.(focus));
+            end
+            lines{end+1}='هذه أمثلة من النقاط المختبرة. قرّب المسافات حول تغير القرار لتحديد الحد بدقة أكبر.';
+        end
+    case 'noise'
+        rows=o.rows;ok=[rows.feasible];
+        lines={sprintf('اجتاز %d من %d عمليات بحث وتحقق القيود وفق أفق %s.',nnz(ok),numel(rows),horizon)};
+        if any(ok)
+            v=[rows(ok).confirmation];gap=abs(v-[rows(ok).search]);
+            lines{end+1}=sprintf('بين النتائج المستوفية تراوح هدف التحقق من %.8g إلى %.8g، وأكبر فرق مطلق عن البحث %.6g.',min(v),max(v),max(gap));
+            if all([rows(ok).analytic])
+                lines{end+1}='التقييم تحليلي. قد تتأثر طريقة البحث بميزانيتها حتى مع ثبات قيمة القرار نفسه.';
+            else
+                lines{end+1}='اختبر ثبات القرار بزيادة عينة البحث وتغيير البذرة قبل اعتماده.';
+            end
+        else
+            lines{end+1}='لا توجد نتيجة مستوفية للمقارنة. راجع حدود القرار وقيوده.';
+        end
+    otherwise
+        error('EDL:Interpret','No completed study to explain.');
+end
+lines=lines(:);
+if isfield(o,'traceSelected')&&o.traceSelected
+    lines=[{'يعرض الرسم مسارًا واحدًا للمحاكاة. أما المؤشرات أدناه فتلخّص الدراسة كاملة.'};lines];
+end
+instructions=['اشرح بالعربية نتيجة الدراسة الهندسية لطالب في فقرة قصيرة. استند فقط إلى الأرقام المعروضة. ' ...
+    'بيّن أثر النتيجة وحدود الاستدلال وخطوة تحقق مفيدة. لا تفترض وحدات أو أسبابًا، ولا توصِ بمرشح غير مستوفٍ. ' ...
+    'ميّز بين فاصل المحاكاة والاستقرار وبين اجتياز القيود وإثبات الأمثلية.'];
+prompt=strjoin([{instructions};lines],newline);
+assert(numel(prompt)<=4800,'Summary exceeds the sharing limit.');
+end
+
+function s=decision(x)
+if isempty(fieldnames(x)),s='لا توجد متغيرات قرار';else,s=['القرار  ' values(x)];end
+end
+
+function s=values(x)
+keys=fieldnames(x);parts=cell(1,min(5,numel(keys)));
+for i=1:numel(parts)
+    k=keys{i};parts{i}=sprintf('%s = %.8g',identifier(k,i),x.(k));
+end
+if numel(keys)>numel(parts),parts{end+1}='…';end
+s=strjoin(parts,'، ');
+end
+
+function s=identifier(k,i)
+%% Use neutral indices for custom identifiers. Never copy a model label into a request.
+known={'k','panels','capacity','x','y','profile','modules','rental','stock','R',...
+    'availability','queue','margin','risk','acceptance','uptime','cost','charge_min',...
+    'adapter_w','initial_v','freeHours','surplus','loss','upA','upB','series','parallel','unavailable','voltage'};
+if any(strcmp(k,known)),s=k;else,s=sprintf('#%d',i);end
 end
 %%@EDL:+edl/interval.m
 function [ci,sd,h]=interval(v,confidence)
@@ -3194,6 +3630,7 @@ native=~exist('OCTAVE_VERSION','builtin');
 assert(numel(u.pages)==7 && numel(u.picker.Items)==15);
 for i=1:7,u.tabs.SelectedTab=u.pages{i};drawnow;end
 assert(isempty(u.last())&&strcmp(u.exportButton.Enable,'off'));
+assert(strcmp(u.explainButton.Enable,'off'));
 counts=struct('models',0,'studies',0,'redraws',0,'png',0);
 for i=1:15
     selectItem(u.picker,i);
@@ -3220,7 +3657,13 @@ for i=1:15
 end
 %% Check both ECG horizons and the full data-to-plot path.
 selectItem(u.picker,1);u.run('optimize');r=u.last();assert(r.result.x.k==2);
+assert(strcmp(u.explainButton.Enable,'on'));
+[exwin,view]=u.explain([],[]);
+assert(isequal(view.tabs.SelectedTab,view.local)&&~isempty(view.brief.Value));
+assert(isequal(view.preview.Value,view.copilotText.Value)&&strcmp(view.send.Enable,'on'));
+assert(isequaln(u.last(),r));
 selectItem(u.fields.horizon,'steady');assert(isempty(u.last()));
+assert(~isgraphics(exwin)&&strcmp(u.explainButton.Enable,'off'));
 u.run('optimize');r=u.last();assert(r.result.x.k==3);
 u.run('sweep');r=u.last();
 assert(isequal([r.rows.feasible],logical([1 1 1 1 0])));
@@ -3280,6 +3723,7 @@ function selectItem(h,v)
 h.Value=v;cb=h.ValueChangedFcn;cb(h,[]);
 end
 function total=visitCharts(u)
+assert(~isempty(edl.interpret(u.last())));
 total=0;views=u.chart.Items;keys=u.metric.Items;
 for a=1:numel(views)
     selectItem(u.chart,views{a}); total=total+1;
@@ -4214,9 +4658,9 @@ end
 **إعداد الطالب** حامد محمد العنزي · **الرقم الجامعي** `2500012`  
 **أستاذ المقرر** البروفيسور عبدالله أبو صرة · [Google Scholar](https://scholar.google.com/citations?user=jSlvI8YAAAAJ&hl=en)
 
-## تشغيل الإصدار 1.1
+## تشغيل الإصدار 1.2
 
-للتشغيل من ملف واحد، ارفع `EDL_Start_v11.m` إلى مجلد مستقل في MATLAB Drive أو افتحه في MATLAB على جهازك. اضغط **Run** لفتح المختبر. يشمل الملف جميع الشفرات والنماذج والدليل. يفكها في مجلد `EDL` بجواره، ويبقي إصدار 1.0 في مكانه. إذا حمّلت الحزمة المضغوطة فيكفي فكها وفتح مجلد الإصدار. استخدم إحدى الطريقتين.
+للتشغيل من ملف واحد، ارفع `EDL_Start_v11.m` إلى مجلد مستقل في MATLAB Drive أو افتحه في MATLAB على جهازك. اضغط **Run** لفتح المختبر. يشمل الملف جميع الشفرات والنماذج والدليل. يفكها في مجلد `EDL` بجواره، ولا يستبدل أي مجلد موجود. إذا حمّلت الحزمة المضغوطة فيكفي فكها وفتح مجلد الإصدار. استخدم إحدى الطريقتين.
 
 لتشغيل اختبارات الحسابات والواجهة والرسوم قبل فتح المختبر، استخدم الأمر التالي من مجلد ملف التشغيل الواحد.
 
@@ -4226,6 +4670,18 @@ EDL_Start_v11('test')
 ```
 
 يعرض سجل الأوامر نتيجة كل مرحلة. يوقف أول خطأ مسار الاختبار ويظهر موضعه. تستخدم الاختبارات ملفات مؤقتة وتتحقق من حفظ الصور وملفات دراسة الحساسية. اختبارات الواجهة تستدعي وظائف عناصر التحكم مباشرة. يلزم فحص مرئي منفصل لتنسيق النص العربي وحوارات النظام ونوافذ تأكيد الإغلاق.
+
+## تفسير النتائج في الإصدار 1.2
+
+بعد إكمال الدراسة افتح **النتائج** ثم **تفسير النتائج**. جرّب الأمثلية في النموذج 01. يوضح الشرح سبب اجتياز فنيَّين حد التوافر في اليوم الأول، ومدى قرب النتيجة من الحد عند تغيير الأفق إلى الاستقرار. تُغلق نافذة التفسير عند تغيير المدخلات أو تشغيل دراسة أخرى.
+
+- **الشرح المحلي** يظهر فورًا، من حسابات MATLAB، دون مفتاح أو إنترنت. يشرح القرار والقيود وفواصل الثقة، أو فروق السيناريوهات وحساسية القرار وضوضاء البحث بحسب الدراسة.
+- **OpenRouter** خيار إضافي. راجع الملخص المعروض ثم اضغط **إرسال وطلب التفسير**. عند أول استخدام أدخل [مفتاحك الشخصي](https://openrouter.ai/settings/keys) في نافذة خزنة MATLAB. يتيح زر **إدخال المفتاح أو تغييره** استبداله. يُحفظ المفتاح باسم `EDL_OPENROUTER_API_KEY` في خزنة حسابك على MATLAB Online أو في خزنة جهازك بدءًا من R2024a. للإصدارات الأقدم يمكن إعداد متغير البيئة `OPENROUTER_API_KEY` خارج المشروع. لا تضع المفتاح في ملفات المشروع أو سجل الأوامر.
+- **MATLAB Copilot** يجهّز النص لتنسخه إلى **Copilot Chat** في حساب يدعم الخدمة. إذا تعذّر النسخ التلقائي، حدّد النص وانسخه يدويًا.
+
+تستخدم طلبات OpenRouter مسار [النماذج المجانية فقط](https://openrouter.ai/openrouter/free) بسقف سعر صفري. قد تتغير النماذج وحصص الاستخدام، ويظل الشرح المحلي متاحًا عند تعذّر الخدمة. يُرسل النص المعروض إلى OpenRouter ومزوّد النموذج عند الطلب فقط. تجنّب مشاركة أرقام سرية. لا يُضاف رد المساعد إلى تقرير الحسابات. راجع الأرقام في التقرير قبل اعتماد الاستنتاج.
+
+عند مشاركة المجلد يحصل المستلم على الشرح المحلي تلقائيًا. لكل مستخدم مفتاحه الخاص إذا أراد التفسير الخارجي.
 
 ## ابدأ من هنا
 
@@ -4356,7 +4812,7 @@ RunTests
 RunTests(true)
 ```
 
-اجتازت النسخة اختبارات الحسابات والواجهة وتصدير الرسوم في MATLAB Online R2026b Update 2. شملت الجولة 15 نموذجًا و55 دراسة و194 اختيارًا للرسوم. يوضّح [سجل التحقق](Verification.txt) نطاق الاختبارات ونتائجها.
+اجتازت النسخة 1.1 اختبارات الحسابات والواجهة وتصدير الرسوم في MATLAB Online R2026b Update 2. شملت الجولة 15 نموذجًا و55 دراسة و194 اختيارًا للرسوم. يوضّح [سجل التحقق](Verification.txt) نطاق الاختبارات ونتائجها.
 %%@EDL:RunTests.m
 function RunTests(withUI)
 %% RunTests() verifies the numerical core. RunTests(true) additionally requires MATLAB graphics.
@@ -4366,7 +4822,7 @@ if withUI&&exist('OCTAVE_VERSION','builtin')
 end
 t=tic;
 saved=rng;
-assert(edl.simTests());edl.optTests();
+assert(edl.simTests());edl.optTests();edl.explainTests();
 fprintf('PASS: distribution diagnostics, clocks, traces, CTMC and DTMC.\n');
 %% Operator precedence, vectorization, invalid syntax and nonfinite data.
 assert(edl.expr('2**3^2 + -2^2 + 2^-2',struct())==508.25);
@@ -4380,6 +4836,7 @@ for j=1:15
     q=edl.model(edl.encode(m));
     o=EngineeringDecisionLab(q,'optimize');
     assert(o.feasible && o.result.run.seed==m.seed+1 && ~isempty(edl.report(o)));
+    assert(~isempty(edl.interpret(o)));
     switch j
         case 1,assert(o.result.x.k==2 && abs(o.result.metrics.availability-.810796643624864)<1e-10);
         case 2,assert(o.result.x.panels==2 && ~o.certified);
@@ -4503,12 +4960,21 @@ end
 <p lang="en" dir="ltr"><strong>EE703 — Modeling, Simulation and Optimization of ECE Systems</strong><br>
 King Abdulaziz University · First semester of the 2026–2027 academic year<br>
 Hamed Mohammed Alanazi · Student ID 2500012 · Course instructor Dr. Abdullah Abusorrah</p>
-<h2 id="تشغيل-الإصدار-1.1">تشغيل الإصدار 1.1</h2>
-<p>للتشغيل من ملف واحد، ارفع <code>EDL_Start_v11.m</code> إلى مجلد مستقل في MATLAB Drive أو افتحه في MATLAB على جهازك. اضغط <strong>Run</strong> لفتح المختبر. يشمل الملف جميع الشفرات والنماذج والدليل. يفكها في مجلد <code>EDL</code> بجواره، ويبقي إصدار 1.0 في مكانه. إذا حمّلت الحزمة المضغوطة فيكفي فكها وفتح مجلد الإصدار. استخدم إحدى الطريقتين.</p>
+<h2 id="تشغيل-الإصدار-1.2">تشغيل الإصدار 1.2</h2>
+<p>للتشغيل من ملف واحد، ارفع <code>EDL_Start_v11.m</code> إلى مجلد مستقل في MATLAB Drive أو افتحه في MATLAB على جهازك. اضغط <strong>Run</strong> لفتح المختبر. يشمل الملف جميع الشفرات والنماذج والدليل. يفكها في مجلد <code>EDL</code> بجواره، ولا يستبدل أي مجلد موجود. إذا حمّلت الحزمة المضغوطة فيكفي فكها وفتح مجلد الإصدار. استخدم إحدى الطريقتين.</p>
 <p>لتشغيل اختبارات الحسابات والواجهة والرسوم قبل فتح المختبر، استخدم الأمر التالي من مجلد ملف التشغيل الواحد.</p>
 <pre class="matlab"><code>%% Install, run the native regression suite, then open the lab
 EDL_Start_v11(&#39;test&#39;)</code></pre>
 <p>يعرض سجل الأوامر نتيجة كل مرحلة. يوقف أول خطأ مسار الاختبار ويظهر موضعه. تستخدم الاختبارات ملفات مؤقتة وتتحقق من حفظ الصور وملفات دراسة الحساسية. اختبارات الواجهة تستدعي وظائف عناصر التحكم مباشرة. يلزم فحص مرئي منفصل لتنسيق النص العربي وحوارات النظام ونوافذ تأكيد الإغلاق.</p>
+<h2>تفسير النتائج في الإصدار 1.2</h2>
+<p>بعد إكمال الدراسة افتح <strong>النتائج</strong> ثم <strong>تفسير النتائج</strong>. جرّب الأمثلية في النموذج 01. يوضح الشرح سبب اجتياز فنيَّين حد التوافر في اليوم الأول، ومدى قرب النتيجة من الحد عند تغيير الأفق إلى الاستقرار. تُغلق نافذة التفسير عند تغيير المدخلات أو تشغيل دراسة أخرى.</p>
+<ul>
+<li><strong>الشرح المحلي</strong> يظهر فورًا، من حسابات MATLAB، دون مفتاح أو إنترنت. يشرح القرار والقيود وفواصل الثقة، أو فروق السيناريوهات وحساسية القرار وضوضاء البحث بحسب الدراسة.</li>
+<li><strong>OpenRouter</strong> خيار إضافي. راجع الملخص المعروض ثم اضغط <strong>إرسال وطلب التفسير</strong>. عند أول استخدام أدخل <a href="https://openrouter.ai/settings/keys">مفتاحك الشخصي</a> في نافذة خزنة MATLAB. يتيح زر <strong>إدخال المفتاح أو تغييره</strong> استبداله. يُحفظ المفتاح باسم <code>EDL_OPENROUTER_API_KEY</code> في خزنة حسابك على MATLAB Online أو في خزنة جهازك بدءًا من R2024a. للإصدارات الأقدم يمكن إعداد متغير البيئة <code>OPENROUTER_API_KEY</code> خارج المشروع. لا تضع المفتاح في ملفات المشروع أو سجل الأوامر.</li>
+<li><strong>MATLAB Copilot</strong> يجهّز النص لتنسخه إلى <strong>Copilot Chat</strong> في حساب يدعم الخدمة. إذا تعذّر النسخ التلقائي، حدّد النص وانسخه يدويًا.</li>
+</ul>
+<p>تستخدم طلبات OpenRouter مسار <a href="https://openrouter.ai/openrouter/free">النماذج المجانية فقط</a> بسقف سعر صفري. قد تتغير النماذج وحصص الاستخدام، ويظل الشرح المحلي متاحًا عند تعذّر الخدمة. يُرسل النص المعروض إلى OpenRouter ومزوّد النموذج عند الطلب فقط. تجنّب مشاركة أرقام سرية. لا يُضاف رد المساعد إلى تقرير الحسابات. راجع الأرقام في التقرير قبل اعتماد الاستنتاج.</p>
+<p>عند مشاركة المجلد يحصل المستلم على الشرح المحلي تلقائيًا. لكل مستخدم مفتاحه الخاص إذا أراد التفسير الخارجي.</p>
 <h2 id="ابدأ-من-هنا">ابدأ من هنا</h2>
 <p>افتح المجلد الذي يحتوي على <code>EngineeringDecisionLab.m</code> في MATLAB وشغّل اسم الدالة. اترك مجلدَي <code>+edl</code> و<code>models</code> في مكانيهما. يستهدف الكود إصدار R2022b أو أحدث. نستخدم أدوات الأمثلية الاختيارية إذا وجدها، وله طرق بديلة في MATLAB الأساسي.</p>
 <pre class="matlab"><code>%% Launch the desktop application
@@ -4606,7 +5072,7 @@ disp(o.pilot)</code></pre>
 RunTests
 %% Native MATLAB, including the GUI, chart export and ECG graphics
 RunTests(true)</code></pre>
-<p>اجتازت النسخة اختبارات الحسابات والواجهة وتصدير الرسوم في MATLAB Online R2026b Update 2. شملت الجولة 15 نموذجًا و55 دراسة و194 اختيارًا للرسوم. يوضّح <a href="Verification.txt">سجل التحقق</a> نطاق الاختبارات ونتائجها.</p>
+<p>اجتازت النسخة 1.1 اختبارات الحسابات والواجهة وتصدير الرسوم في MATLAB Online R2026b Update 2. شملت الجولة 15 نموذجًا و55 دراسة و194 اختيارًا للرسوم. يوضّح <a href="Verification.txt">سجل التحقق</a> نطاق الاختبارات ونتائجها.</p>
 </article><article id="part1"><h1 id="دليل-النماذج-والتجارب">دليل النماذج والتجارب</h1>
 <p>ابدأ من مسألة تشبه <strong>طريقة عمل نظامك</strong>. إذا تغيّرت الحالة عند وقوع حدث، فاختر نموذج أحداث. إذا تحدّثت الحالة عند فواصل منتظمة بمصفوفة احتمالات، فاختر نموذج ماركوف. إذا كانت كل تجربة تعطي ناتجًا مباشرة من مدخلات ثابتة أو عشوائية، فاختر نموذج المعادلات. احفظ نسخة مستقلة قبل تخصيص المثال.</p>
 <h2 id="اختيار-نقطة-البداية">اختيار نقطة البداية</h2>

@@ -7,6 +7,7 @@ native=~exist('OCTAVE_VERSION','builtin');
 assert(numel(u.pages)==7 && numel(u.picker.Items)==15);
 for i=1:7,u.tabs.SelectedTab=u.pages{i};drawnow;end
 assert(isempty(u.last())&&strcmp(u.exportButton.Enable,'off'));
+assert(strcmp(u.explainButton.Enable,'off'));
 counts=struct('models',0,'studies',0,'redraws',0,'png',0);
 for i=1:15
     selectItem(u.picker,i);
@@ -33,7 +34,13 @@ for i=1:15
 end
 %% Check both ECG horizons and the full data-to-plot path.
 selectItem(u.picker,1);u.run('optimize');r=u.last();assert(r.result.x.k==2);
+assert(strcmp(u.explainButton.Enable,'on'));
+[exwin,view]=u.explain([],[]);
+assert(isequal(view.tabs.SelectedTab,view.local)&&~isempty(view.brief.Value));
+assert(isequal(view.preview.Value,view.copilotText.Value)&&strcmp(view.send.Enable,'on'));
+assert(isequaln(u.last(),r));
 selectItem(u.fields.horizon,'steady');assert(isempty(u.last()));
+assert(~isgraphics(exwin)&&strcmp(u.explainButton.Enable,'off'));
 u.run('optimize');r=u.last();assert(r.result.x.k==3);
 u.run('sweep');r=u.last();
 assert(isequal([r.rows.feasible],logical([1 1 1 1 0])));
@@ -93,6 +100,7 @@ function selectItem(h,v)
 h.Value=v;cb=h.ValueChangedFcn;cb(h,[]);
 end
 function total=visitCharts(u)
+assert(~isempty(edl.interpret(u.last())));
 total=0;views=u.chart.Items;keys=u.metric.Items;
 for a=1:numel(views)
     selectItem(u.chart,views{a}); total=total+1;

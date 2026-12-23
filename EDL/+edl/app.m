@@ -104,11 +104,13 @@ box(g,7,[1 2],'قيد احتمالي اختياري. اترك اسم المقي�
 span(label(g,'طرق البحث المتاحة',13,ink),7,3);
 span(uitextarea(g,'Editable','off','Value',{'auto    اختيار تلقائي','enumerate    حصر كامل','linear    نموذج خطي','de    تطور تفاضلي','hybrid    بحث وتحسين محلي'}),8,3);
 span(button(g,'البحث وإعادة التحقق بعينة مستقلة',@(~,~)runStudy('optimize'),teal),9,[1 3]);
-g=layout(pages{7},{'1x',145,145},{38,'1x'});
+g=layout(pages{7},{'1x',169,145,130},{38,'1x'});
 resultTitle=label(g,'التقرير',15,ink);
+explainer=[];
+explainButton=button(g,'تفسير النتائج',@explainResult,teal);
 button(g,'الرسم والتحليل',@(~,~)goPlot(),ink);
 exportBottom=button(g,'تصدير',@saveReport,teal);
-details=span(uitextarea(g,'Editable','off','FontSize',14),2,[1 3]);
+details=span(uitextarea(g,'Editable','off','FontSize',14),2,[1 4]);
 plain={'description','units','laws','assumptions','notes','validation'};
 objects={'variables','constants','baseline','random','metrics','states','events','matrix','stopping','references','scenarios','constraints','search','chance'};
 singles={'title','objective','objective2','sense','sense2','horizon'};
@@ -118,6 +120,7 @@ api=struct('collect',@collect,'run',@runStudy,'load',@loadCustom,'last',@getLast
 api.fields=fields;api.metric=metric;api.chart=chart;api.tabs=tabs;api.pages=pages;
 api.picker=pick;api.param=param;api.grid=gridVals;api.paired=pairBox;
 api.save=@writeModel;api.export=@writeReport;api.preview=@preview;api.warm=@warmDesign;
+api.explainButton=explainButton;api.explain=@explainResult;
 api.new=@newModel;api.edit=@editValues;api.details=details;api.exportButton=exportTop;
 f.UserData=api;
 if show,f.Visible='on';end
@@ -127,7 +130,20 @@ if show,f.Visible='on';end
         canvas.Position=[1 1 max(1080,dims(3)-2) max(690,dims(4)-2)];
     end
     function closeApp(~,~)
-        if mayDiscard(),delete(f);end
+        if mayDiscard(),closeExplanation();delete(f);end
+    end
+    function closeExplanation()
+        if ~isempty(explainer)&&isgraphics(explainer),delete(explainer);end
+        explainer=[];
+    end
+    function [window,view]=explainResult(~,~)
+        window=[];view=[];
+        if isempty(last),return;end
+        closeExplanation();
+        try
+            snapshot=last;snapshot.traceSelected=strcmp(chart.Value,'Trace');
+            [window,view]=edl.explainWindow(snapshot,show);explainer=window;
+        catch ex,warn(ex);end
     end
     function loadCustom(src)
         m=edl.model(src);
@@ -198,7 +214,7 @@ if show,f.Visible='on';end
         end
     end
     function resetOutput()
-        last=[];
+        closeExplanation();explainButton.Enable='off';last=[];
         if onlineImage
             ax.ImageSource='';ax.UserData=[];
         else
@@ -328,8 +344,8 @@ if show,f.Visible='on';end
             [available,preferred]=edl.chartOptions(obj,action);
             chart.Items=available;chart.Value=preferred;chart.Enable=onOff(numel(available)>1);
             redraw([],[]);resultTitle.Text=[m.title '   /   ' action];tabs.SelectedTab=pages{7};
-            exportTop.Enable='on';exportBottom.Enable='on';
-            status.Text=sprintf('اكتمل الحساب في %.3f ثانية. افتح التحليل لتغيير الرسم أو صدّر التقرير كاملًا.',obj.seconds);
+            exportTop.Enable='on';exportBottom.Enable='on';explainButton.Enable='on';
+            status.Text=sprintf('اكتمل الحساب في %.3f ثانية. اختر تفسير النتائج لقراءة القرار أو افتح الرسم والتحليل.',obj.seconds);
             if show,clear cleanup;end
         catch ex
             if exist('cleanup','var'),clear cleanup;end

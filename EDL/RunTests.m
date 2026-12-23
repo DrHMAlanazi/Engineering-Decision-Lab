@@ -6,7 +6,7 @@ if withUI&&exist('OCTAVE_VERSION','builtin')
 end
 t=tic;
 saved=rng;
-assert(edl.simTests());edl.optTests();
+assert(edl.simTests());edl.optTests();edl.explainTests();
 fprintf('PASS: distribution diagnostics, clocks, traces, CTMC and DTMC.\n');
 %% Operator precedence, vectorization, invalid syntax and nonfinite data.
 assert(edl.expr('2**3^2 + -2^2 + 2^-2',struct())==508.25);
@@ -20,6 +20,7 @@ for j=1:15
     q=edl.model(edl.encode(m));
     o=EngineeringDecisionLab(q,'optimize');
     assert(o.feasible && o.result.run.seed==m.seed+1 && ~isempty(edl.report(o)));
+    assert(~isempty(edl.interpret(o)));
     switch j
         case 1,assert(o.result.x.k==2 && abs(o.result.metrics.availability-.810796643624864)<1e-10);
         case 2,assert(o.result.x.panels==2 && ~o.certified);

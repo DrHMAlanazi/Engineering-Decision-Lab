@@ -15,6 +15,8 @@
 
 ## التشغيل
 
+الإصدار الحالي 1.2. احتفظنا باسم المشغّل `EDL_Start_v11.m` للتوافق مع تعليمات المقرر. استخدم الحزمة كاملة أو شغّل الملف المنفرد في مجلد فارغ.
+
 1. فكّ ضغط الحزمة إن كانت مضغوطة. اجعل **Current Folder** في MATLAB هو المجلد الذي يضم [EDL_Start_v11.m](EDL_Start_v11.m) والمجلد `EDL` جنبًا إلى جنب.
 2. افتح ملف التشغيل واضغط **Run**، أو نفّذ الأمر التالي من **Command Window**.
 
@@ -25,7 +27,19 @@ EDL_Start_v11
 
 يستخدم المشغّل مجلد `EDL` المرفق مباشرة ويضيفه إلى مسار الجلسة. أبقِ ملف `EDL/.edl-installed` والمجلدين `EDL/+edl` و`EDL/models` في أماكنها الأصلية. إذا كنت تعمل من داخل `EDL`، يمكنك تشغيل `EngineeringDecisionLab` مباشرة.
 
-تستهدف الحزمة MATLAB ‏R2022b فأحدث. أُجريت الاختبارات على MATLAB Online ‏R2026b Update 2. يستخدم المحرك MATLAB الأساسي، ويستفيد من `linprog` و`intlinprog` عند توفر Optimization Toolbox. تتطلب الواجهة والاختبارات الرسومية جلسة MATLAB تدعم الرسوم.
+تستهدف الحزمة MATLAB ‏R2022b فأحدث. أُجريت اختبارات الإصدار 1.1 على MATLAB Online ‏R2026b Update 2. يستخدم المحرك MATLAB الأساسي، ويستفيد من `linprog` و`intlinprog` عند توفر Optimization Toolbox. تتطلب الواجهة والاختبارات الرسومية جلسة MATLAB تدعم الرسوم.
+
+## تفسير النتائج في الإصدار 1.2
+
+بعد إكمال الدراسة افتح **النتائج** ثم **تفسير النتائج**. جرّب الأمثلية في النموذج 01. يوضح الشرح سبب اجتياز فنيَّين حد التوافر في اليوم الأول، ومدى قرب النتيجة من الحد عند تغيير الأفق إلى الاستقرار. تُغلق نافذة التفسير عند تغيير المدخلات أو تشغيل دراسة أخرى.
+
+- **الشرح المحلي** يظهر فورًا، من حسابات MATLAB، دون مفتاح أو إنترنت. يشرح القرار والقيود وفواصل الثقة، أو فروق السيناريوهات وحساسية القرار وضوضاء البحث بحسب الدراسة.
+- **OpenRouter** خيار إضافي. راجع الملخص المعروض ثم اضغط **إرسال وطلب التفسير**. عند أول استخدام أدخل [مفتاحك الشخصي](https://openrouter.ai/settings/keys) في نافذة خزنة MATLAB. يتيح زر **إدخال المفتاح أو تغييره** استبداله. يُحفظ المفتاح باسم `EDL_OPENROUTER_API_KEY` في خزنة حسابك على MATLAB Online أو في خزنة جهازك بدءًا من R2024a. للإصدارات الأقدم يمكن إعداد متغير البيئة `OPENROUTER_API_KEY` خارج المشروع. لا تضع المفتاح في ملفات المشروع أو سجل الأوامر.
+- **MATLAB Copilot** يجهّز النص لتنسخه إلى **Copilot Chat** في حساب يدعم الخدمة. إذا تعذّر النسخ التلقائي، حدّد النص وانسخه يدويًا.
+
+تستخدم طلبات OpenRouter مسار [النماذج المجانية فقط](https://openrouter.ai/openrouter/free) بسقف سعر صفري. قد تتغير النماذج وحصص الاستخدام، ويظل الشرح المحلي متاحًا عند تعذّر الخدمة. يُرسل النص المعروض إلى OpenRouter ومزوّد النموذج عند الطلب فقط. تجنّب مشاركة أرقام سرية. لا يُضاف رد المساعد إلى تقرير الحسابات. راجع الأرقام في التقرير قبل اعتماد الاستنتاج.
+
+عند مشاركة المجلد يحصل المستلم على الشرح المحلي تلقائيًا. لكل مستخدم مفتاحه الخاص إذا أراد التفسير الخارجي.
 
 ## تجربة أولى قابلة للتحقق
 
@@ -120,7 +134,7 @@ RunTests(false)
 EDL_Start_v11('test')
 ```
 
-اجتازت النسخة اختبارات 15 نموذجًا و55 دراسة و194 اختيارًا للرسوم وتصدير صورتين مع التحقق من وجود ألوان البيانات فيهما. استغرقت الجولة الكاملة في 23 ديسمبر 2026 نحو 83.6 ثانية. يختلف زمن التنفيذ باختلاف الجلسة.
+اجتازت النسخة 1.1 اختبارات 15 نموذجًا و55 دراسة و194 اختيارًا للرسوم وتصدير صورتين مع التحقق من وجود ألوان البيانات فيهما. استغرقت الجولة الكاملة في 23 ديسمبر 2026 نحو 83.6 ثانية. يختلف زمن التنفيذ باختلاف الجلسة.
 
 راجع أول رسالة خطأ في **Command Window** إذا توقفت الاختبارات. افحص بصريًا مواضع النص العربي وحوارات الحفظ وتأكيد الإغلاق. يوضح [سجل التحقق](EDL/Verification.txt) نطاق الفحوص المسجّلة.
 
@@ -152,3 +166,5 @@ Engineering Decision Lab is an Arabic-language MATLAB app and a callable simulat
 4. Run `EDL_Start_v11(false); RunTests(false)` for numerical checks or `EDL_Start_v11('test')` for MATLAB GUI and graphics checks followed by launch.
 
 MATLAB R2022b or later is the target. Optimization Toolbox is optional. The examples are educational and require independent validation before field use.
+
+**Result interpretation in 1.2.** Select **تفسير النتائج** on the Results tab for an offline Arabic explanation. The optional OpenRouter tab previews the text before sending it through `openrouter/free` with zero price caps. Each user supplies a personal key through the MATLAB vault (R2024a or newer) or the `OPENROUTER_API_KEY` environment variable. The Copilot tab prepares a prompt for manual use in Copilot Chat. The numerical tests exercise simulated responses without using any credentials.
