@@ -21,11 +21,9 @@ Coverage
 - The ECG sensitivity study produced three CSV files, two FIG files, two PNG
   files and a PDF. Both PNG files were checked for nonuniform image data.
 
-The original online browser could not render its axes or export them. The
-updated app draws each online chart from the same study data on the server
-using the Java runtime that MATLAB Online supplies. The online plot is a
-static image. Desktop MATLAB uses native axes. The sensitivity study keeps
-the editable FIG files and can write a two-page raster PDF on the server.
+The chart updates when the user changes the metric or chart type.
+MATLAB Online displays a static chart. Desktop MATLAB uses native axes.
+The sensitivity study exports editable FIG files and a two-page PDF.
 The automatic checks do not operate every native file chooser, inspect each
 pixel visually, or establish compatibility with every MATLAB release.
 
